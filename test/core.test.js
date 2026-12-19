@@ -100,6 +100,59 @@ test('recordRelease accumulates total and resets today on a new day', () => {
   assert.equal(core.statsForDate(null, '2026-12-19').total, 0);
 });
 
+// Fake monospace-ish measure: every character is half the font size wide.
+const measureAt = (s, size) => s.length * size * 0.5;
+const measure = (size) => (s) => measureAt(s, size);
+
+test('wrapTextLines wraps words and breaks over-wide words', () => {
+  const lines = core.wrapTextLines('one two three four', measure(20), 100);
+  assert.ok(lines.length > 1);
+  for (const l of lines) assert.ok(measureAt(l, 20) <= 100, 'line fits: ' + l);
+  assert.equal(lines.join(' '), 'one two three four');
+
+  const longWord = 'x'.repeat(60);
+  const broken = core.wrapTextLines('before ' + longWord + ' after', measure(20), 100);
+  for (const l of broken) assert.ok(measureAt(l, 20) <= 100, 'broken line fits: ' + l);
+  // No characters lost: removing the spaces introduced by breaking
+  // reassembles the original text.
+  assert.equal(broken.join('').replace(/ /g, ''), ('before' + longWord + 'after'));
+  assert.deepEqual(core.breakWord('abcdef', measure(20), 25), ['ab', 'cd', 'ef']);
+});
+
+test('fitWorryText shrinks below 16px so a full 280-char worry fits', () => {
+  const worry = ('I keep worrying about tomorrow and everything I still have to do. ').repeat(5).slice(0, 280);
+  assert.equal(worry.length, 280);
+  const fit = core.fitWorryText(worry, measureAt, 300, { maxSize: 40, minSize: 9, maxLines: 8 });
+  assert.ok(fit.size < 16, 'font shrinks below the old floor, got ' + fit.size);
+  assert.ok(fit.lines.length <= 8);
+  for (const l of fit.lines) assert.ok(measureAt(l, fit.size) <= 300);
+  assert.equal(fit.lines.join(' ').replace(/\s+/g, ' '), worry.replace(/\s+/g, ' ').trim());
+
+  const short = core.fitWorryText('a small worry', measureAt, 536, { maxSize: 40, minSize: 9, maxLines: 8 });
+  assert.equal(short.size, 40);
+  assert.deepEqual(short.lines, ['a small worry']);
+});
+
+test('fitWorryText keeps every character of a single 280-char word', () => {
+  const word = 'y'.repeat(280);
+  const fit = core.fitWorryText(word, measureAt, 200, { maxSize: 40, minSize: 9, maxLines: 8 });
+  assert.equal(fit.lines.join(''), word);
+  for (const l of fit.lines) assert.ok(measureAt(l, fit.size) <= 200);
+});
+
+test('activeElapsedMs excludes hidden-tab spans', () => {
+  assert.equal(core.activeElapsedMs(0, 10000, []), 10000);
+  assert.equal(core.activeElapsedMs(0, 10000, [{ start: 2000, end: 5000 }]), 7000);
+  // Ongoing pause (end null) counts up to now.
+  assert.equal(core.activeElapsedMs(0, 10000, [{ start: 8000, end: null }]), 8000);
+  // Spans outside the window are clamped; result never goes negative.
+  assert.equal(core.activeElapsedMs(1000, 3000, [{ start: 0, end: 9000 }]), 0);
+  assert.equal(core.activeElapsedMs(5000, 4000, []), 0);
+  // A dissolve paused while hidden resumes where it left off.
+  const pauses = [{ start: 1000, end: 60000 }];
+  assert.equal(core.activeElapsedMs(0, 61000, pauses), 2000);
+});
+
 test('releaseMessage scales with total', () => {
   assert.match(core.releaseMessage(1), /first worry/);
   assert.match(core.releaseMessage(5), /5 worries released/);

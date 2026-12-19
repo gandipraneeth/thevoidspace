@@ -61,6 +61,25 @@
   let viewW = 0;
   let viewH = 0;
   let resizeTimer = null;
+  // Hidden-tab spans, so backgrounding pauses the sequence instead of
+  // skipping phases when the tab becomes visible again.
+  let pauses = [];
+  let hiddenSince = null;
+
+  function elapsedSince(start, now) {
+    const spans = hiddenSince == null ? pauses : pauses.concat([{ start: hiddenSince, end: now }]);
+    return core.activeElapsedMs(start, now, spans);
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      if (hiddenSince == null) hiddenSince = performance.now();
+    } else if (hiddenSince != null) {
+      pauses.push({ start: hiddenSince, end: performance.now() });
+      hiddenSince = null;
+      if (pauses.length > 40) pauses = pauses.slice(-20);
+    }
+  });
 
   function todayKey() {
     const d = new Date();
@@ -107,6 +126,22 @@
 
   function tone(freq, durationSec, gainValue, delaySec) {
     if (!soundOn || !audioCtx) return;
+    // Never schedule on a suspended context: the tone would sound later,
+    // uninvited, on the first user gesture. Resume first, then schedule
+    // only if the context is actually running.
+    if (audioCtx.state !== 'running') {
+      const p = audioCtx.resume();
+      if (p && typeof p.then === 'function') {
+        p.then(function () {
+          if (soundOn && audioCtx && audioCtx.state === 'running') scheduleTone(freq, durationSec, gainValue, delaySec);
+        }).catch(function () { /* still needs a gesture */ });
+      }
+      return;
+    }
+    scheduleTone(freq, durationSec, gainValue, delaySec);
+  }
+
+  function scheduleTone(freq, durationSec, gainValue, delaySec) {
     const t0 = audioCtx.currentTime + (delaySec || 0);
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
@@ -122,13 +157,16 @@
     osc.stop(t0 + durationSec + 0.05);
   }
 
-  function setSound(on) {
+  function setSound(on, fromInit) {
     soundOn = on;
     soundToggle.setAttribute('aria-pressed', String(on));
     soundIcon.textContent = on ? '🔊' : '🔇';
     soundLabel.textContent = on ? 'Sound on' : 'Sound off';
     storageSet(SOUND_KEY, on ? '1' : '0');
-    if (on) { ensureAudio(); tone(392, 0.7, 0.05, 0); }
+    // At init there has been no user gesture yet: don't create an
+    // AudioContext or schedule a preview tone that could sound later.
+    // The context is created lazily on the first toggle/release gesture.
+    if (on && !fromInit) { ensureAudio(); tone(392, 0.7, 0.05, 0); }
   }
 
   soundToggle.addEventListener('click', function () { setSound(!soundOn); });
@@ -189,36 +227,41 @@
     ctx.globalAlpha = 1;
   }
 
+  // Width available for the dissolving text: the card's text area, never
+  // wider than the viewport on tiny screens.
+  function stageWidth() {
+    const rect0 = stageText.getBoundingClientRect();
+    return Math.max(160, Math.min(560, Math.floor(rect0.width) || 280, viewW - 32));
+  }
+
+  // Fit a worry into the stage: shrink the font (below the old 16px floor
+  // when needed) and wrap — breaking over-wide words — so every character
+  // is drawn and dissolves. Nothing is clipped or silently dropped.
+  function fitStageText(text, w) {
+    const scratch = document.createElement('canvas').getContext('2d');
+    return core.fitWorryText(text, function (s, size) {
+      scratch.font = '700 ' + size + 'px sans-serif';
+      return scratch.measureText(s).width;
+    }, w - 24, { maxSize: 40, minSize: 9, maxLines: 8 });
+  }
+
   function sampleTextPoints(text) {
     const off = document.createElement('canvas');
-    const rect0 = stageText.getBoundingClientRect();
-    // Fit the card's text area; never wider than the viewport on tiny screens.
-    const w = Math.max(160, Math.min(560, Math.floor(rect0.width) || 280, viewW - 32));
-    off.width = w; off.height = 170;
+    const w = stageWidth();
+    const fit = fitStageText(text, w);
+    const size = fit.size;
+    const lines = fit.lines;
+    const lineH = size * 1.25;
+    // The canvas grows with the line count so long worries fit in full.
+    off.width = w;
+    off.height = Math.max(120, Math.ceil(lines.length * lineH) + 24);
     const octx = off.getContext('2d');
     octx.fillStyle = '#fff';
     octx.textAlign = 'center';
     octx.textBaseline = 'middle';
-    let size = 40;
     octx.font = '700 ' + size + 'px sans-serif';
-    while (octx.measureText(text).width > w - 24 && size > 16) {
-      size -= 2;
-      octx.font = '700 ' + size + 'px sans-serif';
-    }
-    // Simple word wrap into up to 3 lines.
-    const words = text.split(' ');
-    const lines = [];
-    let line = '';
-    for (const word of words) {
-      const trial = line ? line + ' ' + word : word;
-      if (octx.measureText(trial).width > w - 24 && line) { lines.push(line); line = word; }
-      else line = trial;
-    }
-    if (line) lines.push(line);
-    const shown = lines.slice(0, 3);
-    const lineH = size * 1.25;
-    shown.forEach(function (l, i) {
-      octx.fillText(l, w / 2, off.height / 2 + (i - (shown.length - 1) / 2) * lineH);
+    lines.forEach(function (l, i) {
+      octx.fillText(l, w / 2, off.height / 2 + (i - (lines.length - 1) / 2) * lineH);
     });
     let data;
     try {
@@ -251,7 +294,7 @@
     ctx.clearRect(0, 0, viewW, viewH);
     drawStars(now);
     if (particles.length) {
-      const t = Math.min(1, (now - dissolveStart) / dissolveMs);
+      const t = Math.min(1, elapsedSince(dissolveStart, now) / dissolveMs);
       for (const p of particles) {
         const pos = core.particleAt(p, t, dissolveMs);
         if (pos.alpha <= 0) continue;
@@ -273,14 +316,17 @@
   /* ---------- breathing sequence ---------- */
   function startBreathing() {
     stageText.textContent = '';
+    stageText.style.fontSize = '';
     stageText.classList.remove('fading');
+    // The worry has dissolved; drop every reference to its text.
+    dissolveText = '';
     breathWrap.hidden = false;
     announce('Now breathe with the circle.');
     const total = core.totalBreathMs();
     const start = performance.now();
     let lastPhase = '';
     function step(now) {
-      const elapsed = now - start;
+      const elapsed = elapsedSince(start, now);
       const state = core.breathPhaseAt(elapsed);
       // Reduced motion: keep only a whisper of movement.
       const scale = reducedMotion ? 1 + (state.scale - 1) * 0.25 : state.scale;
@@ -299,6 +345,7 @@
   }
 
   function finishRelease() {
+    dissolveText = '';
     breathWrap.hidden = true;
     closingLine.textContent = core.closingAt(closingIndex);
     closingIndex = core.nextIndex(closingIndex, core.CLOSING_LINES.length);
@@ -327,8 +374,12 @@
     const stats = core.recordRelease(loadStats(), todayKey());
     saveStats(stats);
     renderStats();
-    announce('Releasing: ' + text);
+    // Screen readers get a generic announcement — never the worry itself.
+    announce('Releasing your worry…');
 
+    // Size the on-screen text with the same fit used for the dissolve, so
+    // long worries are fully visible before they break into particles.
+    stageText.style.fontSize = fitStageText(text, stageWidth()).size + 'px';
     stageText.textContent = text;
     if (reducedMotion) {
       requestAnimationFrame(function () { stageText.classList.add('fading'); });
@@ -415,7 +466,7 @@
   }
 
   /* ---------- init ---------- */
-  setSound(storageGet(SOUND_KEY) === '1');
+  setSound(storageGet(SOUND_KEY) === '1', true);
   promptText.textContent = core.promptAt(promptIndex);
   renderStats();
   resize();

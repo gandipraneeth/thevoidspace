@@ -1,12 +1,12 @@
 /* The Void Space — service worker.
-   Cache-first for same-origin app-shell files, with an offline fallback.
-   The app makes no external requests, so nothing else is ever fetched. */
+   Network-first for page navigations (so updates arrive promptly, with
+   the cached shell as the offline fallback); cache-first for static
+   assets. The app makes no external requests, so nothing else is fetched. */
 'use strict';
 
-var CACHE_VERSION = 'voidspace-v2';
+var CACHE_VERSION = 'voidspace-v3';
 
 var APP_SHELL = [
-  './',
   './index.html',
   './privacy.html',
   './styles.css',
@@ -39,6 +39,16 @@ self.addEventListener('activate', function (event) {
   );
 });
 
+function cacheCopy(request, response) {
+  if (response && response.ok) {
+    var copy = response.clone();
+    caches.open(CACHE_VERSION).then(function (cache) {
+      cache.put(request, copy);
+    });
+  }
+  return response;
+}
+
 self.addEventListener('fetch', function (event) {
   var request = event.request;
   if (request.method !== 'GET') return;
@@ -46,24 +56,26 @@ self.addEventListener('fetch', function (event) {
   var url = new URL(request.url);
   if (url.origin !== self.location.origin) return; // never touch external requests
 
+  if (request.mode === 'navigate') {
+    // Network-first: fresh HTML when online, cached page when offline.
+    event.respondWith(
+      fetch(request)
+        .then(function (response) { return cacheCopy(request, response); })
+        .catch(function () {
+          return caches.match(request, { ignoreSearch: true })
+            .then(function (cached) { return cached || caches.match('./index.html'); });
+        })
+    );
+    return;
+  }
+
+  // Cache-first for static assets, filling the cache on a miss.
   event.respondWith(
     caches.match(request, { ignoreSearch: true }).then(function (cached) {
       if (cached) return cached;
       return fetch(request)
-        .then(function (response) {
-          if (response && response.ok) {
-            var copy = response.clone();
-            caches.open(CACHE_VERSION).then(function (cache) {
-              cache.put(request, copy);
-            });
-          }
-          return response;
-        })
+        .then(function (response) { return cacheCopy(request, response); })
         .catch(function () {
-          // Offline fallback: navigations get the cached app shell.
-          if (request.mode === 'navigate') {
-            return caches.match('./index.html');
-          }
           return new Response('', { status: 504, statusText: 'Offline' });
         });
     })

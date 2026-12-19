@@ -79,12 +79,12 @@ Sometimes the most helpful thing software can do is help you let go.
 
 | File | Play requirement | Status |
 | :--- | :--- | :--- |
-| `icon-512.png` | 512×512 PNG, ≤1 MB | ✅ Ready |
+| `icon-512.png` | 512×512 PNG with alpha (RGBA), ≤1 MB | ✅ Ready |
 | `feature-graphic.png` | 1024×500 PNG/JPG | ✅ Ready |
-| `screenshots/01-home.png` | Phone screenshot, 320–3840 px per side | ✅ Real UI |
-| `screenshots/02-release.png` | Phone screenshot | ✅ Real UI |
-| `screenshots/03-breathe.png` | Phone screenshot | ✅ Real UI |
-| `screenshots/04-let-go.png` | Phone screenshot | ✅ Real UI |
+| `screenshots/01-home.png` | Phone screenshot, 320–3840 px per side | ✅ Real UI, 1080×1920 |
+| `screenshots/02-typing.png` | Phone screenshot | ✅ Real UI, 1080×1920 |
+| `screenshots/03-dissolving.png` | Phone screenshot | ✅ Real UI, 1080×1920 |
+| `screenshots/04-breathing.png` | Phone screenshot | ✅ Real UI, 1080×1920 |
 
 Play needs at least 2 phone screenshots; 4 are provided. Tablet screenshots are optional (the layout is responsive and works on tablets, but dedicated tablet shots can be added later if desired).
 
@@ -92,15 +92,15 @@ Play needs at least 2 phone screenshots; 4 are provided. Tablet screenshots are 
 
 1. **Host the PWA on HTTPS** at a stable domain (e.g. GitHub Pages). TWA requires a secure origin; the service worker and manifest in this repo assume one.
 2. **Digital Asset Links:** after creating the app in Play Console and enrolling in Play App Signing, copy the SHA-256 signing-certificate fingerprint into `/.well-known/assetlinks.json` on the PWA host, pointing at the app's package name. Without this, the TWA shows a browser URL bar.
-3. **Build the Android package** with Bubblewrap (or PWABuilder): package name suggestion `app.voidspace.twa` (must be unique and permanent — choose carefully). Set the theme/background colors to `#050816` to match `manifest.webmanifest`.
+3. **Build the Android package** with Bubblewrap (or PWABuilder): package name `io.github.gandipraneeth.voidspace` (unique and permanent once published). Set the theme/background colors to `#050816` to match `manifest.webmanifest`.
 4. **Target API level:** use the current Play-required target SDK at submission time (Bubblewrap's defaults track this).
-5. **Play developer account:** a one-time US$25 registration is required to publish. New personal accounts must also complete Play's testing requirements (a closed test with the required number of testers for the required period) before production release.
+5. **Play developer account:** registered for Praneeth Gandi (Personal account, United States). Identity verification and Android device verification are in progress; "Create app" unlocks once they complete. New personal accounts must also complete Play's testing requirements (a closed test with the required number of testers for the required period) before production release.
 6. **App signing:** enroll in Play App Signing and upload an Android App Bundle (`.aab`), not an APK.
-7. **Versioning:** each upload needs a higher `versionCode`. Keep the PWA's service-worker cache version (`voidspace-v1` in `sw.js`) bumped whenever app-shell files change, so installed users get updates.
+7. **Versioning:** each upload needs a higher `versionCode`. Bump `CACHE_VERSION` in `sw.js` whenever app-shell files change, so installed users get updates.
 
 ## Known gaps before submission
 
-- The PWA is not yet hosted at a public HTTPS URL, so the privacy-policy URL and asset-links steps above can't be completed until hosting exists.
-- No Play developer account is registered yet (one-time US$25 fee, identity verification).
+- The PWA still needs a public HTTPS host (e.g. GitHub Pages after this work merges) before the privacy-policy URL and Digital Asset Links steps above can be completed.
+- Play account verifications (identity review, Android device verification, contact phone) must finish before the app can be created in Play Console.
 - Screenshots show the phone layout; consider adding 7-inch and 10-inch tablet screenshots for a stronger listing.
 - The listing copy deliberately avoids medical claims. Keep it that way in future edits to stay clear of health-claim policy issues.

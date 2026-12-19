@@ -167,6 +167,91 @@
     return { phase: 'Rest', phaseProgress: 1, cycle: totalCycles, scale: 1, done: true };
   }
 
+  /**
+   * Split a single word into chunks that each fit maxWidth.
+   * measure(str) returns the rendered width of str at the current size.
+   * A lone character wider than maxWidth is still emitted as its own chunk
+   * so no character is ever dropped.
+   */
+  function breakWord(word, measure, maxWidth) {
+    const chunks = [];
+    let chunk = '';
+    for (const ch of String(word)) {
+      const trial = chunk + ch;
+      if (chunk && measure(trial) > maxWidth) {
+        chunks.push(chunk);
+        chunk = ch;
+      } else {
+        chunk = trial;
+      }
+    }
+    if (chunk) chunks.push(chunk);
+    return chunks.length ? chunks : [''];
+  }
+
+  /**
+   * Wrap text into lines that fit maxWidth. Words wider than a full line
+   * are broken across lines. Every character of the input appears in the
+   * output (joining lines with spaces may differ only where a word broke).
+   */
+  function wrapTextLines(text, measure, maxWidth) {
+    const words = String(text == null ? '' : text).split(' ').filter(Boolean);
+    const lines = [];
+    let line = '';
+    for (const word of words) {
+      if (measure(word) > maxWidth) {
+        if (line) { lines.push(line); line = ''; }
+        const chunks = breakWord(word, measure, maxWidth);
+        for (let i = 0; i < chunks.length - 1; i++) lines.push(chunks[i]);
+        line = chunks[chunks.length - 1] || '';
+        continue;
+      }
+      const trial = line ? line + ' ' + word : word;
+      if (measure(trial) > maxWidth && line) { lines.push(line); line = word; }
+      else line = trial;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  /**
+   * Pick the largest font size (maxSize down to minSize) whose wrapped
+   * lines fit within maxLines. If even minSize needs more lines, the
+   * minSize result is returned with all lines — callers grow their canvas
+   * to fit, so a full 280-character worry always dissolves completely.
+   * measureAt(str, size) returns the rendered width of str at that size.
+   */
+  function fitWorryText(text, measureAt, maxWidth, options) {
+    const opts = options || {};
+    const maxSize = opts.maxSize == null ? 40 : opts.maxSize;
+    const minSize = opts.minSize == null ? 9 : opts.minSize;
+    const maxLines = opts.maxLines == null ? 8 : opts.maxLines;
+    let best = { size: minSize, lines: [] };
+    for (let size = maxSize; size >= minSize; size -= 1) {
+      const lines = wrapTextLines(text, function (s) { return measureAt(s, size); }, maxWidth);
+      best = { size: size, lines: lines };
+      if (lines.length <= maxLines) return best;
+    }
+    return best;
+  }
+
+  /**
+   * Elapsed active time between startMs and nowMs, excluding hidden-tab
+   * spans. pauses is a list of { start, end } timestamps (end may be null
+   * for an ongoing pause). Used so backgrounding a tab pauses the
+   * dissolve/breathing sequence instead of skipping phases on return.
+   */
+  function activeElapsedMs(startMs, nowMs, pauses) {
+    let hidden = 0;
+    for (const p of pauses || []) {
+      if (!p) continue;
+      const s = Math.max(p.start, startMs);
+      const e = Math.min(p.end == null ? nowMs : p.end, nowMs);
+      if (e > s) hidden += e - s;
+    }
+    return Math.max(0, nowMs - startMs - hidden);
+  }
+
   function emptyStats() {
     return { total: 0, today: 0, lastDate: null };
   }
@@ -216,6 +301,10 @@
     cycleDurationMs: cycleDurationMs,
     totalBreathMs: totalBreathMs,
     breathPhaseAt: breathPhaseAt,
+    breakWord: breakWord,
+    wrapTextLines: wrapTextLines,
+    fitWorryText: fitWorryText,
+    activeElapsedMs: activeElapsedMs,
     emptyStats: emptyStats,
     recordRelease: recordRelease,
     statsForDate: statsForDate,
