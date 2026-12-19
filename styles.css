@@ -225,6 +225,23 @@ h1 {
 }
 .site-footer p { margin: 0; }
 
+.header-actions { display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.ghost-btn[hidden] { display: none; }
+
+.footer-link { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.footer-link:hover { color: var(--ink); }
+
+.brand-link { color: inherit; text-decoration: none; }
+
+.legal-card { text-align: left; max-width: 680px; }
+.legal-card h1 { font-size: clamp(1.5rem, 4.5vw, 2rem); }
+.legal-card h2 { font-size: 1.08rem; margin: 22px 0 6px; color: #c7d2fe; }
+.legal-card p, .legal-card li { color: #d6dcf7; line-height: 1.6; }
+.legal-card ul { margin: 6px 0; padding-left: 20px; }
+.legal-card a { color: var(--accent-2); }
+.legal-updated { color: var(--faint); font-size: 0.88rem; margin: 0 0 10px; }
+.legal-back { margin-top: 26px; }
+
 .sr-only {
   position: absolute; width: 1px; height: 1px;
   padding: 0; margin: -1px; overflow: hidden;

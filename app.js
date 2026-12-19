@@ -298,6 +298,38 @@
 
   window.addEventListener('resize', resize);
 
+  /* ---------- PWA: install prompt + offline ---------- */
+  const installBtn = document.getElementById('installBtn');
+  let deferredInstall = null;
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredInstall = e;
+    if (installBtn) installBtn.hidden = false;
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener('click', function () {
+      if (!deferredInstall) return;
+      deferredInstall.prompt();
+      deferredInstall.userChoice.then(function () {
+        deferredInstall = null;
+        installBtn.hidden = true;
+      }).catch(function () { /* dismissed */ });
+    });
+  }
+
+  window.addEventListener('appinstalled', function () {
+    deferredInstall = null;
+    if (installBtn) installBtn.hidden = true;
+  });
+
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* offline is a bonus, never a blocker */ });
+    });
+  }
+
   /* ---------- init ---------- */
   try { setSound(localStorage.getItem(SOUND_KEY) === '1'); } catch (e) { setSound(false); }
   promptText.textContent = core.promptAt(promptIndex);

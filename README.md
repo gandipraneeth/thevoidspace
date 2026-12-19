@@ -35,7 +35,15 @@ No feeds. No streaks. No notifications. Just space.
 
 ## 🔒 Privacy
 
-**Nothing you type ever leaves your browser.** There are no accounts, no tracking, no analytics, and no network calls. The only thing stored is a simple counter of how many worries you've released, kept in your browser's `localStorage`. The worries themselves are never saved.
+**Nothing you type ever leaves your device.** There are no accounts, no tracking, no analytics, and no network calls after the app loads. The only things stored are a simple counter of how many worries you've released and your sound on/off preference, kept in your browser's `localStorage`. The worries themselves are never saved. Full details: [privacy.html](privacy.html) (also linked from the app footer).
+
+## 📱 Install it (PWA)
+
+The Void Space is a Progressive Web App: installable, offline-capable, and ready to package for Google Play as a Trusted Web Activity.
+
+- **Install:** open the hosted app in a mobile browser and tap **Install app** (or "Add to Home screen"). The install button appears only when the browser offers installation.
+- **Offline:** a service worker (`sw.js`) caches the app shell on first load, so the app opens and works with no connection at all.
+- **Google Play path:** host the PWA on HTTPS, verify Digital Asset Links, and wrap it with Bubblewrap/PWABuilder. Ready-made listing copy, data-safety answers, and store graphics live in [`store/`](store/listing.md) — see `store/listing.md` for the full checklist and remaining gaps (hosting, developer account).
 
 ## 🚀 Run it
 
@@ -65,7 +73,12 @@ node --test
 | `index.html` | Page structure and accessible labels |
 | `styles.css` | Dark void theme, glass card, responsive layout |
 | `core.js` | Pure, testable logic: particles, breathing, stats, prompts |
-| `app.js` | Canvas starfield + text-to-particle dissolve, breathing sequence, WebAudio tones |
+| `app.js` | Canvas starfield + text-to-particle dissolve, breathing sequence, WebAudio tones, install prompt, service-worker registration |
+| `manifest.webmanifest` | PWA manifest (name, icons, theme) for install + Play TWA packaging |
+| `sw.js` | Service worker: versioned app-shell cache, cache-first, offline fallback |
+| `privacy.html` | Privacy policy page (linked in the footer; used as the Play privacy URL) |
+| `assets/icons/` | Generated PWA icons (192, 512, maskable 512, Apple touch icon) |
+| `store/` | Google Play listing pack: copy, data-safety answers, graphics, screenshots |
 | `test/core.test.js` | `node:test` suite for `core.js` |
 
 The dissolve effect renders your text to an offscreen canvas, samples its pixels into particles, and animates them drifting upward as they fade — all hand-written Canvas 2D, no libraries.
