@@ -85,7 +85,7 @@ The dissolve effect renders your text to an offscreen canvas, samples its pixels
 
 ## 📄 License
 
-MIT © 2026 gandipraneeth
+MIT © 2026 Praneeth Gandi
 
 ---
 
@@ -94,3 +94,5 @@ MIT © 2026 gandipraneeth
 *Sometimes the most helpful thing software can do is help you let go.*
 
 </div>
+
+Built by [Praneeth Gandi](https://github.com/gandipraneeth).
