@@ -25,7 +25,27 @@
 
   const STATS_KEY = 'voidspace.stats.v1';
   const SOUND_KEY = 'voidspace.sound.v1';
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // matchMedia is universal in modern browsers, but never assume it.
+  const motionQuery = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  let reducedMotion = !!(motionQuery && motionQuery.matches);
+  if (motionQuery) {
+    const onMotionChange = function (e) { reducedMotion = !!e.matches; };
+    if (typeof motionQuery.addEventListener === 'function') motionQuery.addEventListener('change', onMotionChange);
+    else if (typeof motionQuery.addListener === 'function') motionQuery.addListener(onMotionChange);
+  }
+
+  const finePointer = typeof window.matchMedia === 'function'
+    && window.matchMedia('(pointer: fine)').matches;
+
+  // localStorage can throw on access (private mode, sandboxed frames).
+  function storageGet(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function storageSet(key, value) {
+    try { window.localStorage.setItem(key, value); } catch (e) { /* private mode */ }
+  }
 
   let promptIndex = 0;
   let closingIndex = 0;
@@ -36,7 +56,11 @@
   let particles = [];
   let dissolveStart = 0;
   let dissolveMs = 0;
+  let dissolveText = '';
   let rafId = null;
+  let viewW = 0;
+  let viewH = 0;
+  let resizeTimer = null;
 
   function todayKey() {
     const d = new Date();
@@ -47,7 +71,7 @@
 
   function loadStats() {
     try {
-      const raw = localStorage.getItem(STATS_KEY);
+      const raw = storageGet(STATS_KEY);
       return core.statsForDate(raw ? JSON.parse(raw) : null, todayKey());
     } catch (e) {
       return core.emptyStats();
@@ -55,7 +79,7 @@
   }
 
   function saveStats(stats) {
-    try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) { /* private mode */ }
+    storageSet(STATS_KEY, JSON.stringify(stats));
   }
 
   function renderStats() {
@@ -71,9 +95,14 @@
   function ensureAudio() {
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
+      if (AC) {
+        try { audioCtx = new AC(); } catch (e) { audioCtx = null; }
+      }
     }
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx && audioCtx.state === 'suspended') {
+      const p = audioCtx.resume();
+      if (p && typeof p.catch === 'function') p.catch(function () { /* needs a user gesture */ });
+    }
   }
 
   function tone(freq, durationSec, gainValue, delaySec) {
@@ -86,7 +115,9 @@
     gain.gain.setValueAtTime(0, t0);
     gain.gain.linearRampToValueAtTime(gainValue, t0 + 0.08);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + durationSec);
-    osc.connect(gain).connect(audioCtx.destination);
+    // connect() chaining returns undefined in older WebKit — connect stepwise.
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
     osc.start(t0);
     osc.stop(t0 + durationSec + 0.05);
   }
@@ -96,7 +127,7 @@
     soundToggle.setAttribute('aria-pressed', String(on));
     soundIcon.textContent = on ? '🔊' : '🔇';
     soundLabel.textContent = on ? 'Sound on' : 'Sound off';
-    try { localStorage.setItem(SOUND_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ }
+    storageSet(SOUND_KEY, on ? '1' : '0');
     if (on) { ensureAudio(); tone(392, 0.7, 0.05, 0); }
   }
 
@@ -104,21 +135,41 @@
 
   /* ---------- canvas: stars + dissolve particles ---------- */
   function resize() {
+    // Use the canvas CSS box (not innerWidth, which includes the desktop
+    // scrollbar) so drawing coordinates match what is on screen.
+    const w = canvas.clientWidth || window.innerWidth;
+    const h = canvas.clientHeight || window.innerHeight;
+    if (!w || !h) return;
+    if (w === viewW && h === viewH && canvas.width) return;
+    viewW = w;
+    viewH = h;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.floor(window.innerWidth * dpr);
-    canvas.height = Math.floor(window.innerHeight * dpr);
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     seedStars();
+    // A resize/rotation mid-dissolve invalidates particle origins; resample.
+    if (particles.length && dissolveText) {
+      particles = core.createParticles(sampleTextPoints(dissolveText), core.seedFromText(dissolveText));
+      if (!particles.length) startBreathing();
+    }
+  }
+
+  // Debounce: mobile browsers fire resize repeatedly as the URL bar
+  // shows/hides and during rotation.
+  function scheduleResize() {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { resizeTimer = null; resize(); }, 120);
   }
 
   function seedStars() {
     const rand = core.mulberry32(20261218);
-    const count = Math.round(Math.min(190, Math.max(70, (window.innerWidth * window.innerHeight) / 14000)));
+    const count = Math.round(Math.min(190, Math.max(70, (viewW * viewH) / 14000)));
     stars = [];
     for (let i = 0; i < count; i++) {
       stars.push({
-        x: rand() * window.innerWidth,
-        y: rand() * window.innerHeight,
+        x: rand() * viewW,
+        y: rand() * viewH,
         r: 0.5 + rand() * 1.5,
         phase: rand() * Math.PI * 2,
         speed: 0.3 + rand() * 0.9,
@@ -140,7 +191,9 @@
 
   function sampleTextPoints(text) {
     const off = document.createElement('canvas');
-    const w = Math.min(560, Math.max(280, window.innerWidth - 80));
+    const rect0 = stageText.getBoundingClientRect();
+    // Fit the card's text area; never wider than the viewport on tiny screens.
+    const w = Math.max(160, Math.min(560, Math.floor(rect0.width) || 280, viewW - 32));
     off.width = w; off.height = 170;
     const octx = off.getContext('2d');
     octx.fillStyle = '#fff';
@@ -167,8 +220,15 @@
     shown.forEach(function (l, i) {
       octx.fillText(l, w / 2, off.height / 2 + (i - (shown.length - 1) / 2) * lineH);
     });
-    const data = octx.getImageData(0, 0, w, off.height).data;
-    const rect = stageText.getBoundingClientRect();
+    let data;
+    try {
+      data = octx.getImageData(0, 0, w, off.height).data;
+    } catch (e) {
+      return [];
+    }
+    // Center on the stage area (stable even when the text node is empty,
+    // e.g. when resampling after a resize mid-dissolve).
+    const rect = stageText.parentNode.getBoundingClientRect();
     const originX = rect.left + rect.width / 2 - w / 2;
     const originY = rect.top + rect.height / 2 - off.height / 2;
     const points = [];
@@ -188,7 +248,7 @@
   }
 
   function frame(now) {
-    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    ctx.clearRect(0, 0, viewW, viewH);
     drawStars(now);
     if (particles.length) {
       const t = Math.min(1, (now - dissolveStart) / dissolveMs);
@@ -222,7 +282,9 @@
     function step(now) {
       const elapsed = now - start;
       const state = core.breathPhaseAt(elapsed);
-      breathCircle.style.transform = 'scale(' + state.scale.toFixed(3) + ')';
+      // Reduced motion: keep only a whisper of movement.
+      const scale = reducedMotion ? 1 + (state.scale - 1) * 0.25 : state.scale;
+      breathCircle.style.transform = 'scale(' + scale.toFixed(3) + ')';
       if (state.phase !== lastPhase) {
         lastPhase = state.phase;
         breathLabel.textContent = state.phase;
@@ -248,7 +310,8 @@
     busy = false;
     input.disabled = false;
     releaseBtn.disabled = false;
-    input.focus();
+    // Refocusing on touch devices would reopen the keyboard uninvited.
+    if (finePointer) input.focus();
   }
 
   /* ---------- release flow ---------- */
@@ -273,6 +336,7 @@
       return;
     }
     // Let the text paint, then sample it into particles.
+    dissolveText = text;
     requestAnimationFrame(function () {
       const points = sampleTextPoints(text);
       stageText.textContent = '';
@@ -296,11 +360,23 @@
     release(text);
   });
 
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', scheduleResize);
+  window.addEventListener('orientationchange', scheduleResize);
 
   /* ---------- PWA: install prompt + offline ---------- */
   const installBtn = document.getElementById('installBtn');
+  const iosInstallHint = document.getElementById('iosInstallHint');
   let deferredInstall = null;
+
+  // iOS/iPadOS Safari never fires beforeinstallprompt, so offer the
+  // manual "Add to Home Screen" path instead.
+  const ua = window.navigator.userAgent || '';
+  const isIOS = /iPad|iPhone|iPod/.test(ua)
+    || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+  const isStandalone = window.navigator.standalone === true
+    || (typeof window.matchMedia === 'function'
+      && window.matchMedia('(display-mode: standalone)').matches);
+  if (isIOS && !isStandalone && installBtn) installBtn.hidden = false;
 
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
@@ -310,11 +386,18 @@
 
   if (installBtn) {
     installBtn.addEventListener('click', function () {
-      if (!deferredInstall) return;
+      if (!deferredInstall) {
+        if (iosInstallHint) {
+          iosInstallHint.hidden = !iosInstallHint.hidden;
+          if (!iosInstallHint.hidden) announce('To install: tap Share in Safari, then Add to Home Screen.');
+        }
+        return;
+      }
       deferredInstall.prompt();
       deferredInstall.userChoice.then(function () {
         deferredInstall = null;
         installBtn.hidden = true;
+        if (iosInstallHint) iosInstallHint.hidden = true;
       }).catch(function () { /* dismissed */ });
     });
   }
@@ -322,6 +405,7 @@
   window.addEventListener('appinstalled', function () {
     deferredInstall = null;
     if (installBtn) installBtn.hidden = true;
+    if (iosInstallHint) iosInstallHint.hidden = true;
   });
 
   if ('serviceWorker' in navigator && window.isSecureContext) {
@@ -331,10 +415,12 @@
   }
 
   /* ---------- init ---------- */
-  try { setSound(localStorage.getItem(SOUND_KEY) === '1'); } catch (e) { setSound(false); }
+  setSound(storageGet(SOUND_KEY) === '1');
   promptText.textContent = core.promptAt(promptIndex);
   renderStats();
   resize();
   rafId = requestAnimationFrame(frame);
-  input.focus();
+  // Autofocus only with a fine pointer: on phones it would pop the
+  // keyboard open and jump the layout on load.
+  if (finePointer) input.focus();
 })();

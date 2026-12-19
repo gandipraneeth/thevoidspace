@@ -51,7 +51,7 @@
 
       <form id="worryForm" autocomplete="off">
         <label class="sr-only" for="worryInput">Type a worry to release</label>
-        <input id="worryInput" type="text" maxlength="280" placeholder="Type it here, just for you…" aria-describedby="inputHint" />
+        <input id="worryInput" type="text" maxlength="280" placeholder="Type it here, just for you…" aria-describedby="inputHint" enterkeyhint="go" autocomplete="off" />
         <button id="releaseBtn" class="release-btn" type="submit">Release it</button>
       </form>
       <p id="inputHint" class="hint">Press <kbd>Enter</kbd> to release. It dissolves here — it is never sent anywhere.</p>
@@ -70,6 +70,7 @@
         </div>
       </div>
       <p id="releaseMessage" class="release-message"></p>
+      <p id="iosInstallHint" class="ios-hint" hidden>To install on iPhone or iPad: tap the <strong>Share</strong> button in Safari, then choose <strong>Add to Home Screen</strong>.</p>
     </section>
   </main>
 

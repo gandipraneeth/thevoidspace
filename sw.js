@@ -3,7 +3,7 @@
    The app makes no external requests, so nothing else is ever fetched. */
 'use strict';
 
-var CACHE_VERSION = 'voidspace-v1';
+var CACHE_VERSION = 'voidspace-v2';
 
 var APP_SHELL = [
   './',

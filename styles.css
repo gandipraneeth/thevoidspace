@@ -3,8 +3,8 @@
   --bg-1: #0b1026;
   --bg-2: #171236;
   --ink: #eef1ff;
-  --muted: #a8b0d8;
-  --faint: #7780a8;
+  --muted: #aeb8e2;
+  --faint: #9aa5cf;
   --accent: #818cf8;
   --accent-2: #22d3ee;
   --accent-3: #e879f9;
@@ -15,7 +15,17 @@
 
 * { box-sizing: border-box; }
 
-html, body { height: 100%; }
+html {
+  height: 100%;
+  /* Stop iOS Safari inflating text in landscape. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+html, body {
+  overflow-x: hidden;
+  overflow-x: clip;
+}
 
 body {
   margin: 0;
@@ -25,10 +35,13 @@ body {
     radial-gradient(1100px 600px at 18% -10%, rgba(99, 102, 241, 0.35), transparent 60%),
     radial-gradient(900px 700px at 105% 110%, rgba(34, 211, 238, 0.16), transparent 55%),
     linear-gradient(160deg, var(--bg-0), var(--bg-1) 45%, var(--bg-2));
+  /* vh first for older browsers, then small/dynamic viewport units. */
+  min-height: 100vh;
+  min-height: 100svh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #voidCanvas {
@@ -46,13 +59,20 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px clamp(16px, 4vw, 40px);
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  /* Keep clear of notches / Dynamic Island (viewport-fit=cover). */
+  padding-top: calc(18px + env(safe-area-inset-top, 0px));
+  padding-right: calc(clamp(16px, 4vw, 40px) + env(safe-area-inset-right, 0px));
+  padding-bottom: 18px;
+  padding-left: calc(clamp(16px, 4vw, 40px) + env(safe-area-inset-left, 0px));
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -64,17 +84,23 @@ body {
 }
 
 .ghost-btn {
-  display: inline-flex; align-items: center; gap: 8px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
   background: rgba(19, 26, 62, 0.55);
   color: var(--ink);
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 8px 14px;
+  padding: 10px 16px;
   font: inherit; font-size: 0.9rem;
   cursor: pointer;
+  touch-action: manipulation;
 }
 .ghost-btn:hover { border-color: rgba(129, 140, 248, 0.6); }
-.ghost-btn:focus-visible, .release-btn:focus-visible, #worryInput:focus-visible {
+
+/* Visible keyboard focus on every interactive element. */
+.ghost-btn:focus-visible, .release-btn:focus-visible, #worryInput:focus-visible,
+.footer-link:focus-visible, .brand-link:focus-visible, .legal-card a:focus-visible {
   outline: 2px solid var(--accent-2);
   outline-offset: 2px;
 }
@@ -82,11 +108,16 @@ body {
 .stage {
   flex: 1;
   display: grid;
-  place-items: center;
-  padding: 10px 16px 26px;
+  padding-top: 10px;
+  padding-right: calc(16px + env(safe-area-inset-right, 0px));
+  padding-bottom: 26px;
+  padding-left: calc(16px + env(safe-area-inset-left, 0px));
 }
 
 .card {
+  /* margin:auto centers the card yet lets the stage grow (instead of
+     clipping the card top) when the card is taller than the viewport. */
+  margin: auto;
   width: min(680px, 100%);
   background: var(--card);
   border: 1px solid var(--border);
@@ -96,6 +127,11 @@ body {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 24px 70px rgba(2, 6, 23, 0.55);
+}
+
+/* Solid fallback where backdrop blur is unavailable. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card { background: rgba(19, 26, 62, 0.94); }
 }
 
 .eyebrow {
@@ -156,12 +192,14 @@ h1 {
 #worryInput {
   flex: 1;
   min-width: 0;
+  min-height: 48px;
   background: rgba(5, 8, 22, 0.55);
   border: 1px solid var(--border);
   border-radius: 14px;
   color: var(--ink);
   font: inherit;
-  font-size: 1rem;
+  /* >=16px stops iOS Safari auto-zooming on focus. */
+  font-size: max(16px, 1rem);
   padding: 13px 16px;
 }
 #worryInput::placeholder { color: var(--faint); }
@@ -170,6 +208,7 @@ h1 {
 .release-btn {
   border: 0;
   border-radius: 14px;
+  min-height: 48px;
   padding: 13px 20px;
   font: inherit;
   font-weight: 700;
@@ -177,6 +216,7 @@ h1 {
   background: linear-gradient(90deg, var(--accent-2), var(--accent), var(--accent-3));
   cursor: pointer;
   white-space: nowrap;
+  touch-action: manipulation;
 }
 .release-btn:hover { filter: brightness(1.07); }
 .release-btn:disabled { opacity: 0.55; cursor: default; filter: none; }
@@ -211,14 +251,25 @@ h1 {
 .stat { display: grid; gap: 2px; }
 .stat-num {
   font-size: 1.7rem; font-weight: 800;
-  background: linear-gradient(90deg, var(--accent-2), var(--accent));
-  -webkit-background-clip: text; background-clip: text; color: transparent;
+  /* Solid color first; gradient text only where background-clip is supported,
+     otherwise transparent text would be invisible. */
+  color: var(--accent-2);
+}
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .stat-num {
+    background: linear-gradient(90deg, var(--accent-2), var(--accent));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
 }
 .stat-label { color: var(--muted); font-size: 0.82rem; letter-spacing: 0.04em; }
 .release-message { color: var(--muted); font-size: 0.92rem; margin: 10px 0 0; min-height: 1.3em; }
 
 .site-footer {
-  padding: 14px 20px 22px;
+  padding-top: 14px;
+  padding-right: calc(20px + env(safe-area-inset-right, 0px));
+  /* Clear the iOS home indicator in standalone mode. */
+  padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  padding-left: calc(20px + env(safe-area-inset-left, 0px));
   text-align: center;
   color: var(--faint);
   font-size: 0.88rem;
@@ -228,8 +279,25 @@ h1 {
 .header-actions { display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .ghost-btn[hidden] { display: none; }
 
-.footer-link { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.footer-link {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  /* Enlarged hit area without changing the visual layout. */
+  display: inline-block;
+  padding: 14px 6px;
+  margin: -14px -2px;
+}
 .footer-link:hover { color: var(--ink); }
+
+.ios-hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 14px auto 0;
+  max-width: 42ch;
+}
+.ios-hint[hidden] { display: none; }
 
 .brand-link { color: inherit; text-decoration: none; }
 
@@ -238,9 +306,15 @@ h1 {
 .legal-card h2 { font-size: 1.08rem; margin: 22px 0 6px; color: #c7d2fe; }
 .legal-card p, .legal-card li { color: #d6dcf7; line-height: 1.6; }
 .legal-card ul { margin: 6px 0; padding-left: 20px; }
-.legal-card a { color: var(--accent-2); }
+.legal-card a { color: var(--accent-2); overflow-wrap: anywhere; }
 .legal-updated { color: var(--faint); font-size: 0.88rem; margin: 0 0 10px; }
 .legal-back { margin-top: 26px; }
+.legal-back a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 4px;
+}
 
 .sr-only {
   position: absolute; width: 1px; height: 1px;
@@ -254,7 +328,43 @@ h1 {
   .stage-area { min-height: 180px; }
 }
 
+/* Very small phones (e.g. 320px and foldables). */
+@media (max-width: 360px) {
+  .eyebrow { font-size: 0.75rem; letter-spacing: 0.16em; }
+  .brand { font-size: 0.95rem; }
+  .ghost-btn { font-size: 0.85rem; padding: 10px 12px; }
+  .card { padding: 20px 16px; }
+  .stats { gap: 20px; }
+}
+
+/* Short screens: landscape phones and small-height windows. */
+@media (max-height: 500px) {
+  .site-header {
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    padding-bottom: 6px;
+  }
+  .stage { padding-top: 4px; padding-bottom: 14px; }
+  .card { padding: 18px clamp(16px, 4.5vw, 32px); }
+  h1 { font-size: clamp(1.4rem, 4vw, 2rem); }
+  .stage-area { min-height: 118px; margin: 6px 0 2px; }
+  .breath-circle { width: 84px; height: 84px; }
+  .breath-label { font-size: 1.1rem; }
+  .stats { margin-top: 12px; padding-top: 12px; }
+  .closing { margin-top: 10px; }
+  .site-footer { padding-top: 8px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stage-text { transition: opacity 0.9s ease; }
   .release-btn:hover { filter: none; }
+  .breath-circle { will-change: auto; }
+}
+
+/* Windows High Contrast / forced-colors mode. */
+@media (forced-colors: active) {
+  #voidCanvas { display: none; }
+  .card { background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
+  .stat-num { background: none; color: CanvasText; }
+  .release-btn { border: 1px solid ButtonText; }
+  .brand-mark { background: CanvasText; box-shadow: none; }
 }

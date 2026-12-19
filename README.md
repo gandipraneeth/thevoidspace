@@ -45,6 +45,15 @@ The Void Space is a Progressive Web App: installable, offline-capable, and ready
 - **Offline:** a service worker (`sw.js`) caches the app shell on first load, so the app opens and works with no connection at all.
 - **Google Play path:** host the PWA on HTTPS, verify Digital Asset Links, and wrap it with Bubblewrap/PWABuilder. Ready-made listing copy, data-safety answers, and store graphics live in [`store/`](store/listing.md) — see `store/listing.md` for the full checklist and remaining gaps (hosting, developer account).
 
+## 🌐 Compatibility
+
+The Void Space is built with plain HTML, CSS, and JavaScript — no build step, no dependencies, no external resources — and is designed to work on any phone, tablet, or computer:
+
+- **Browsers:** current Chrome, Edge, Firefox, Safari, and Samsung Internet, on desktop and mobile. Older browsers get graceful fallbacks (viewport-unit and backdrop-blur fallbacks, `webkitAudioContext`, guarded storage and service-worker access), so the core experience still works.
+- **Responsive range:** layouts are tested from 320px-wide phones up to large desktop monitors, in portrait and landscape, including short landscape-phone screens. Safe-area insets keep content clear of notches and home indicators, tap targets are at least 44px, and the text field uses a 16px font so iOS doesn't auto-zoom on focus.
+- **Accessibility:** keyboard navigation with visible focus, screen-reader announcements, `prefers-reduced-motion` support, and forced-colors (High Contrast) adjustments.
+- **iOS / iPadOS install:** Safari doesn't offer an install prompt, so tap **Install app** in the app for guidance, or install manually: open the app in Safari, tap the **Share** button, then choose **Add to Home Screen**. On Android and desktop Chromium browsers, use the **Install app** button or the browser's install option.
+
 ## 🚀 Run it
 
 It's a static site with zero dependencies:
