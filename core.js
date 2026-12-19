@@ -1,0 +1,225 @@
+/* The Void Space — pure logic (browser + Node). No DOM, no storage access. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.VoidCore = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const MAX_WORRY_LENGTH = 280;
+
+  const PROMPTS = [
+    "What's on your mind?",
+    'Name one thing weighing on you.',
+    'What would feel lighter to set down?',
+    'Say it plainly. No one is listening but the void.',
+    'What keeps circling back today?',
+    'One worry. One breath. Let it go.',
+  ];
+
+  const CLOSING_LINES = [
+    'It is out of your hands now.',
+    'You do not have to carry that alone.',
+    'The void holds it, so you don\u2019t have to.',
+    'Lighter already. Notice that.',
+    'That thought has somewhere else to be.',
+    'Breathe. This moment is yours again.',
+  ];
+
+  // 4-count inhale, 4-count exhale.
+  const BREATH_CYCLE = [
+    { phase: 'Breathe in', durationMs: 4000 },
+    { phase: 'Breathe out', durationMs: 4000 },
+  ];
+  const BREATH_CYCLES = 3;
+
+  function sanitizeWorry(text) {
+    if (typeof text !== 'string') return '';
+    return text.replace(/\s+/g, ' ').trim().slice(0, MAX_WORRY_LENGTH);
+  }
+
+  function isReleasable(text) {
+    return sanitizeWorry(text).length > 0;
+  }
+
+  function promptAt(index) {
+    const i = ((index % PROMPTS.length) + PROMPTS.length) % PROMPTS.length;
+    return PROMPTS[i];
+  }
+
+  function closingAt(index) {
+    const i = ((index % CLOSING_LINES.length) + CLOSING_LINES.length) % CLOSING_LINES.length;
+    return CLOSING_LINES[i];
+  }
+
+  function nextIndex(current, length) {
+    if (!Number.isFinite(current) || length <= 0) return 0;
+    return (Math.floor(current) + 1) % length;
+  }
+
+  // Deterministic PRNG so particle fields are testable and stable per release.
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function seedFromText(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function particleCountForText(text) {
+    const len = sanitizeWorry(text).length;
+    if (len === 0) return 0;
+    return Math.min(900, Math.max(80, len * 14));
+  }
+
+  function dissolveDurationMs(text) {
+    const len = sanitizeWorry(text).length;
+    return Math.min(4200, 2200 + len * 12);
+  }
+
+  function easeOutCubic(t) {
+    const x = Math.min(1, Math.max(0, t));
+    return 1 - Math.pow(1 - x, 3);
+  }
+
+  function easeInOutSine(t) {
+    const x = Math.min(1, Math.max(0, t));
+    if (x === 0) return 0;
+    if (x === 1) return 1;
+    return -(Math.cos(Math.PI * x) - 1) / 2;
+  }
+
+  /**
+   * Build a particle field from sampled points (e.g. text pixels).
+   * points: [{x, y}] in canvas coordinates. Returns particles with drift.
+   */
+  function createParticles(points, seed) {
+    const rand = mulberry32(seed == null ? 1 : seed);
+    return (points || []).map(function (p) {
+      return {
+        x: p.x,
+        y: p.y,
+        vx: (rand() - 0.5) * 26,
+        vy: -(18 + rand() * 42),
+        sway: rand() * Math.PI * 2,
+        swaySpeed: 0.6 + rand() * 1.4,
+        size: 0.8 + rand() * 1.9,
+        delay: rand() * 0.35,
+      };
+    });
+  }
+
+  /** Position/alpha of a particle at normalized time t in [0,1]. */
+  function particleAt(particle, t, durationMs) {
+    const local = Math.min(1, Math.max(0, (t - particle.delay) / (1 - particle.delay || 1)));
+    const eased = easeOutCubic(local);
+    const seconds = (durationMs / 1000) * local;
+    return {
+      x: particle.x + particle.vx * seconds + Math.sin(particle.sway + seconds * particle.swaySpeed) * 7 * eased,
+      y: particle.y + particle.vy * seconds * (0.55 + 0.45 * eased),
+      alpha: local <= 0 ? 1 : Math.max(0, 1 - easeInOutSine(local)),
+      size: particle.size * (1 - 0.45 * eased),
+    };
+  }
+
+  function cycleDurationMs() {
+    return BREATH_CYCLE.reduce(function (sum, s) { return sum + s.durationMs; }, 0);
+  }
+
+  function totalBreathMs(cycles) {
+    return cycleDurationMs() * (cycles == null ? BREATH_CYCLES : cycles);
+  }
+
+  /**
+   * Breathing state at an elapsed time.
+   * Returns { phase, phaseProgress, cycle, scale, done } where scale is the
+   * suggested circle scale (1 = resting, up to ~1.35 at full inhale).
+   */
+  function breathPhaseAt(elapsedMs, cycles) {
+    const totalCycles = cycles == null ? BREATH_CYCLES : cycles;
+    const cycleMs = cycleDurationMs();
+    if (elapsedMs >= cycleMs * totalCycles) {
+      return { phase: 'Rest', phaseProgress: 1, cycle: totalCycles, scale: 1, done: true };
+    }
+    const cycle = Math.floor(elapsedMs / cycleMs);
+    let within = elapsedMs - cycle * cycleMs;
+    for (let i = 0; i < BREATH_CYCLE.length; i++) {
+      const step = BREATH_CYCLE[i];
+      if (within < step.durationMs) {
+        const progress = within / step.durationMs;
+        const eased = easeInOutSine(progress);
+        const scale = step.phase === 'Breathe in' ? 1 + 0.35 * eased : 1.35 - 0.35 * eased;
+        return { phase: step.phase, phaseProgress: progress, cycle: cycle + 1, scale: scale, done: false };
+      }
+      within -= step.durationMs;
+    }
+    return { phase: 'Rest', phaseProgress: 1, cycle: totalCycles, scale: 1, done: true };
+  }
+
+  function emptyStats() {
+    return { total: 0, today: 0, lastDate: null };
+  }
+
+  /** Pure stats update. dateKey is a local YYYY-MM-DD string. */
+  function recordRelease(stats, dateKey) {
+    const s = Object.assign(emptyStats(), stats || {});
+    const today = s.lastDate === dateKey ? s.today + 1 : 1;
+    return { total: s.total + 1, today: today, lastDate: dateKey };
+  }
+
+  function statsForDate(stats, dateKey) {
+    const s = Object.assign(emptyStats(), stats || {});
+    return { total: s.total, today: s.lastDate === dateKey ? s.today : 0, lastDate: s.lastDate };
+  }
+
+  function formatCount(n) {
+    return new Intl.NumberFormat('en-US').format(Math.max(0, Math.floor(n || 0)));
+  }
+
+  function releaseMessage(total) {
+    if (total <= 1) return 'Your first worry, released.';
+    if (total < 10) return formatCount(total) + ' worries released here.';
+    if (total < 50) return formatCount(total) + ' worries set down. The void is holding them.';
+    return formatCount(total) + ' worries released. That is a lot of lightness.';
+  }
+
+  return {
+    MAX_WORRY_LENGTH: MAX_WORRY_LENGTH,
+    PROMPTS: PROMPTS,
+    CLOSING_LINES: CLOSING_LINES,
+    BREATH_CYCLE: BREATH_CYCLE,
+    BREATH_CYCLES: BREATH_CYCLES,
+    sanitizeWorry: sanitizeWorry,
+    isReleasable: isReleasable,
+    promptAt: promptAt,
+    closingAt: closingAt,
+    nextIndex: nextIndex,
+    mulberry32: mulberry32,
+    seedFromText: seedFromText,
+    particleCountForText: particleCountForText,
+    dissolveDurationMs: dissolveDurationMs,
+    easeOutCubic: easeOutCubic,
+    easeInOutSine: easeInOutSine,
+    createParticles: createParticles,
+    particleAt: particleAt,
+    cycleDurationMs: cycleDurationMs,
+    totalBreathMs: totalBreathMs,
+    breathPhaseAt: breathPhaseAt,
+    emptyStats: emptyStats,
+    recordRelease: recordRelease,
+    statsForDate: statsForDate,
+    formatCount: formatCount,
+    releaseMessage: releaseMessage,
+  };
+});
