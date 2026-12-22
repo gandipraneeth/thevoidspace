@@ -10,6 +10,8 @@
 
 </div>
 
+![The Void Space preview](assets/preview.png)
+
 ---
 
 ## The idea
