@@ -38,6 +38,15 @@
   input:focus { border-color: rgba(212,175,55,.75); }
   input[aria-invalid="true"] { border-color: #b3543f; }
   .hint { color: #6f6f6f; font-size: 13px; margin-top: 8px; line-height: 1.45; }
+  .check {
+    display: flex; align-items: flex-start; gap: 12px; margin-top: 24px;
+    text-transform: none; letter-spacing: 0; font-size: 15px; color: #d8d8d8;
+    line-height: 1.45; cursor: pointer; min-height: 44px;
+  }
+  .check input[type="checkbox"] {
+    width: 22px; height: 22px; min-height: 22px; flex: 0 0 22px; margin-top: 1px;
+    accent-color: #d4af37; cursor: pointer; padding: 0;
+  }
   .field-error { color: #e08a76; font-size: 13px; margin-top: 8px; display: none; }
   .field-error.show { display: block; }
   button {
@@ -95,6 +104,11 @@
       <label for="phone">Phone model <span class="opt">(optional)</span></label>
       <input id="phone" name="phone" type="text" placeholder="e.g. Galaxy S26 Ultra" autocomplete="off">
 
+      <label class="check" for="future">
+        <input id="future" name="future" type="checkbox">
+        <span>Email me testing links for future projects too</span>
+      </label>
+
       <div class="hp" aria-hidden="true">
         <label for="website">Website</label>
         <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
@@ -110,6 +124,7 @@
         <p>You will receive an email with the tester link from <span class="gold">praneethgandi3@gmail.com</span> within 1 hour.</p>
         <p>Make sure you click the link and select <span class="gold">&lsquo;Become a tester&rsquo;</span>. Then click download and install the app.</p>
         <p>You can reply to the same email with your response or feedback.</p>
+        <p>A reply with your feedback is highly appreciated.</p>
         <button type="button" id="success-dismiss">Got it</button>
       </div>
     </div>
@@ -161,6 +176,7 @@
     var name = document.getElementById("name");
     var gmail = document.getElementById("gmail");
     var phone = document.getElementById("phone");
+    var future = document.getElementById("future");
     var honeypot = document.getElementById("website");
 
     if (honeypot.value) { // bot trap: pretend success, send nothing
@@ -179,7 +195,9 @@
     var body = new URLSearchParams();
     body.set(ENTRY.name, name.value.trim());
     body.set(ENTRY.gmail, gmail.value.trim());
-    if (phone.value.trim()) body.set(ENTRY.phone, phone.value.trim());
+    var phoneValue = phone.value.trim();
+    if (future.checked) phoneValue = phoneValue ? phoneValue + " | Future projects: yes" : "Future projects: yes";
+    if (phoneValue) body.set(ENTRY.phone, phoneValue);
 
     button.disabled = true;
     button.textContent = "Sending…";
