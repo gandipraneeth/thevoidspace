@@ -341,16 +341,18 @@
   }
 
   // Black-hole release: the orbit spins faster and faster for
-  // 11.5s while gravity grabs letters one by one, the swallowed
+  // 13s while gravity grabs letters one by one, the swallowed
   // words are crushed into a dense core that implodes, then
-  // everything goes dark for a beat before the fission flash blast.
-  const SPIN_MS = 11500;
+  // everything goes dark and holds before the fission flash
+  // blast blooms and fades slowly. Whole Enter sequence:
+  // 13 + 1.4 + 1.6 + 1.8 = 17.8 seconds.
+  const SPIN_MS = 13000;
   const CRUSH_MS = 1400;
-  const DARK_MS = 650;
-  const BLAST_MS = 1100;
+  const DARK_MS = 1600;
+  const BLAST_MS = 1800;
   // While typing, the words revolve calmly around the globe: one
-  // full revolution every 8.5 seconds.
-  const ORBIT_PERIOD_MS = 8500;
+  // full revolution every 14 seconds.
+  const ORBIT_PERIOD_MS = 14000;
   // Orbit rings for longer worries: each extra ring sits a little
   // further out, like matter at a wider orbit.
   const ORBIT_RING_SCALES = [1, 1.18, 1.36];
@@ -476,7 +478,7 @@
    * Release spin state at normalized progress p in [0,1].
    * rotation starts at exactly the idle revolution speed (no jerk when
    * Enter is pressed) and accelerates to ~7.5 turns total over the
-   * 11.5s pull — very, very fast by the end. radiusFactor is the
+   * 13s pull — very, very fast by the end. radiusFactor is the
    * orbit of the letters gravity has not grabbed yet: it only
    * tightens a little, because letters are pulled in one by one
    * (see capturePlan), not all at once.
@@ -554,10 +556,11 @@
   }
 
   /**
-   * Release sequence phase at an elapsed time: spin (11.5s of
+   * Release sequence phase at an elapsed time: spin (13s of
    * accelerating orbit + one-by-one capture), crush (the swallowed
    * words compressed into an imploding core), dark (all light dies
-   * for a beat), then blast (fission flash of light).
+   * and holds, not immediately), then blast (fission flash of
+   * light, blooming and fading slowly).
    */
   function releaseSequenceAt(elapsedMs) {
     const t = Math.max(0, elapsedMs || 0);

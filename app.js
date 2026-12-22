@@ -89,6 +89,13 @@
   let blastActive = false;
   let blastParticles = [];
   let releaseText = '';
+  // Breathing focus blur is baked into canvas pixels (manual
+  // downscale/upscale snapshot), never CSS filter: blur() — that
+  // silently failed on Praneeth's phone, leaving the background
+  // sharp. The snapshot is pre-rendered once per breathing phase.
+  let breathingActive = false;
+  let breathingStart = 0;
+  let blurSnapshot = null;
   // The gold accretion-disc line stays visible always. Typed
   // letters sit exactly on its path and replace only their own
   // small segment of it; the remaining arc keeps the gold line
@@ -250,6 +257,7 @@
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    blurSnapshot = null; // geometry changed; recapture next frame
     seedStars();
     // A resize/rotation changes the orbit geometry; replan the
     // revolving letters for the new stage size (phase is preserved,
@@ -898,10 +906,13 @@
   function drawBlast(now, c) {
     const q = Math.min(1, elapsedSince(blastStart, now) / core.BLAST_MS);
     const eased = core.easeOutCubic(q);
-    // Flash of light: sudden and bright after the darkness, then gone.
+    // Flash of light: blooms slowly after the darkness, peaks,
+    // then fades slowly — never an instant pop-and-gone.
+    const bloom = Math.min(1, q / 0.18);
+    const envelope = bloom * Math.pow(1 - q, 1.35);
     const flash = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r * 3.4);
-    flash.addColorStop(0, 'rgba(255,255,255,' + (0.92 * Math.pow(1 - q, 1.6)).toFixed(3) + ')');
-    flash.addColorStop(0.35, 'rgba(255,255,255,' + (0.45 * (1 - q)).toFixed(3) + ')');
+    flash.addColorStop(0, 'rgba(255,255,255,' + (0.92 * envelope).toFixed(3) + ')');
+    flash.addColorStop(0.35, 'rgba(255,255,255,' + (0.45 * envelope).toFixed(3) + ')');
     flash.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = flash;
     ctx.beginPath();
@@ -928,7 +939,54 @@
     return q;
   }
 
+  // Bake a real blur of the current canvas into an offscreen
+  // snapshot: draw the scene down to a tiny canvas and back up
+  // with smoothing, twice. The blur lives in the pixels, so it
+  // shows in every browser/WebView — no CSS filter involved.
+  function captureBlurSnapshot() {
+    try {
+      const small = document.createElement('canvas');
+      small.width = Math.max(24, Math.round(canvas.width / 14));
+      small.height = Math.max(24, Math.round(canvas.height / 14));
+      const sctx = small.getContext('2d');
+      const snap = document.createElement('canvas');
+      snap.width = canvas.width;
+      snap.height = canvas.height;
+      const bctx = snap.getContext('2d');
+      if (!sctx || !bctx) return;
+      sctx.imageSmoothingEnabled = true;
+      bctx.imageSmoothingEnabled = true;
+      for (let pass = 0; pass < 2; pass++) {
+        sctx.clearRect(0, 0, small.width, small.height);
+        sctx.drawImage(pass === 0 ? canvas : snap, 0, 0, small.width, small.height);
+        bctx.clearRect(0, 0, snap.width, snap.height);
+        // Slight overscan so edges don't darken from outside pixels.
+        const mx = snap.width * 0.02;
+        const my = snap.height * 0.02;
+        bctx.drawImage(small, -mx, -my, snap.width + mx * 2, snap.height + my * 2);
+      }
+      // Dim it: the void recedes, the lungs own the focus.
+      bctx.fillStyle = 'rgba(0,0,0,0.30)';
+      bctx.fillRect(0, 0, snap.width, snap.height);
+      blurSnapshot = snap;
+    } catch (e) {
+      blurSnapshot = null; // sharp scene still shows; lungs stay visible
+    }
+  }
+
   function frame(now) {
+    // Breathing: once the blurred snapshot exists and the fade-in
+    // is done, one blit per frame — no scene redraw, no CSS blur.
+    if (breathingActive && blurSnapshot) {
+      const fade = reducedMotion ? 1
+        : Math.min(1, elapsedSince(breathingStart, now) / 1200);
+      if (fade >= 1) {
+        ctx.clearRect(0, 0, viewW, viewH);
+        ctx.drawImage(blurSnapshot, 0, 0, viewW, viewH);
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
+    }
     ctx.clearRect(0, 0, viewW, viewH);
     drawStars(now);
     // The gold line never disappears: letters replace only their
@@ -963,8 +1021,9 @@
         // …then suddenly, a blast of light.
         startBlast(now);
       } else {
-        // Darkness falls fast and holds: stars, disc and glow die.
-        const alpha = Math.min(0.97, darkP * 3.2);
+        // Darkness falls slowly and holds: stars, disc and glow
+        // die over ~0.9s, then total dark before the flash.
+        const alpha = Math.min(0.97, darkP * 1.8);
         ctx.fillStyle = 'rgba(0,0,0,' + alpha.toFixed(3) + ')';
         ctx.fillRect(0, 0, viewW, viewH);
       }
@@ -974,6 +1033,18 @@
         blastActive = false;
         blastParticles = [];
         startBreathing();
+      }
+    }
+    if (breathingActive) {
+      if (!blurSnapshot) captureBlurSnapshot();
+      if (blurSnapshot) {
+        // Fade the baked blur in over the sharp scene.
+        const fade = reducedMotion ? 1
+          : Math.min(1, elapsedSince(breathingStart, now) / 1200);
+        ctx.save();
+        ctx.globalAlpha = fade;
+        ctx.drawImage(blurSnapshot, 0, 0, viewW, viewH);
+        ctx.restore();
       }
     }
     rafId = requestAnimationFrame(frame);
@@ -988,7 +1059,12 @@
     stageText.style.visibility = 'hidden';
     breathWrap.hidden = false;
     // Focus: space, stars and black hole blur away (still visible);
-    // only the hologram lungs and breathing text stay sharp.
+    // only the hologram lungs and breathing text stay sharp. The
+    // blur is baked into canvas pixels in frame() — CSS filter
+    // blur on the canvas silently failed on a real phone.
+    breathingActive = true;
+    breathingStart = performance.now();
+    blurSnapshot = null;
     document.body.classList.add('breathing-focus');
     announce('Now breathe with the lungs.');
     const total = core.totalBreathMs();
@@ -1003,16 +1079,17 @@
       // breathPhaseAt already eases with a sine, so motion is soft
       // at both ends of every breath.
       const fullness = Math.min(1, Math.max(0, (state.scale - 1) / 0.35));
+      // No per-frame CSS filter on the SVG (unreliable/expensive
+      // on phones): scale via transform, glow via a CSS variable
+      // driving the halo stroke opacity.
       if (reducedMotion) {
         breathLungs.style.transform = 'scale(1)';
-        breathLungs.style.filter = 'drop-shadow(0 0 10px rgba(255,255,255,0.18))';
+        breathLungs.style.setProperty('--lung-glow', '0.75');
       } else {
         const lungsScale = 1 + fullness * 0.22;
         breathLungs.style.transform = 'scale(' + lungsScale.toFixed(3) + ')';
-        const glowPx = 8 + fullness * 22;
-        const glowAlpha = (0.16 + fullness * 0.34).toFixed(3);
-        breathLungs.style.filter =
-          'drop-shadow(0 0 ' + glowPx.toFixed(1) + 'px rgba(255,255,255,' + glowAlpha + '))';
+        breathLungs.style.setProperty('--lung-glow',
+          (0.65 + fullness * 0.35).toFixed(3));
       }
       if (state.phase !== lastPhase) {
         lastPhase = state.phase;
@@ -1030,9 +1107,11 @@
   function finishRelease() {
     releaseText = '';
     breathWrap.hidden = true;
+    breathingActive = false;
+    blurSnapshot = null;
     document.body.classList.remove('breathing-focus');
     breathLungs.style.transform = '';
-    breathLungs.style.filter = '';
+    breathLungs.style.removeProperty('--lung-glow');
     stageText.style.visibility = '';
     closingLine.textContent = core.closingAt(closingIndex);
     closingIndex = core.nextIndex(closingIndex, core.CLOSING_LINES.length);
@@ -1075,7 +1154,7 @@
     }
     releaseText = text;
     // The words are already revolving around the globe; Enter lets
-    // gravity win. The orbit spins faster and faster for 11.5
+    // gravity win. The orbit spins faster and faster for 13
     // seconds while letters are grabbed one by one — random letters
     // here and there, resisting, stretching, dragged into the
     // center — then the words are crushed into the core, darkness,
@@ -1096,7 +1175,7 @@
 
   // Low gravity hum under the long pull, if sound is on: deep and
   // a little louder than the soft tones, rising in pitch and weight
-  // as the orbit accelerates across the full 11.5 seconds, ending
+  // as the orbit accelerates across the full 13 seconds, ending
   // as the crush takes over; silence in the darkness, thump at blast.
   function gravityHum() {
     if (!soundOn || !audioCtx || audioCtx.state !== 'running') return;

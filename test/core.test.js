@@ -283,10 +283,13 @@ test('orbitStateAt: slow start, accelerating spin, gravity collapse', () => {
   assert.ok(e.radiusFactor < 0.1);
   assert.equal(e.alpha, 0);
   assert.ok(e.stretch > d.stretch && d.stretch > 1);
-  assert.equal(core.SPIN_MS, 11500);
-  assert.ok(core.ORBIT_PERIOD_MS >= 7000 && core.ORBIT_PERIOD_MS <= 10000, '7-10s typing revolution');
-  assert.ok(core.SPIN_MS >= 10000 && core.SPIN_MS <= 13000, '10-13s gravity pull');
-  assert.ok(core.BLAST_MS > 0);
+  assert.equal(core.SPIN_MS, 13000);
+  assert.ok(core.ORBIT_PERIOD_MS >= 13000 && core.ORBIT_PERIOD_MS <= 15000, '13-15s typing revolution');
+  assert.ok(core.SPIN_MS >= 12000 && core.SPIN_MS <= 14000, '~13s gravity pull');
+  assert.ok(core.DARK_MS >= 1400, 'darkness holds, not immediately');
+  assert.ok(core.BLAST_MS >= 1600, 'flash blooms/fades slowly');
+  const totalMs = core.SPIN_MS + core.CRUSH_MS + core.DARK_MS + core.BLAST_MS;
+  assert.ok(totalMs >= 15000 && totalMs <= 18000, 'whole Enter sequence 15-18s');
 });
 
 test('globeOrbitPoint: front is large/bright, back is small/dim/behind', () => {
@@ -445,9 +448,10 @@ test('releaseSequenceAt: pull, crush, darkness, then fission blast', () => {
   assert.equal(
     core.releaseSequenceAt(core.SPIN_MS + core.CRUSH_MS + core.DARK_MS + core.BLAST_MS).phase,
     'done');
-  assert.ok(core.SPIN_MS >= 10000 && core.SPIN_MS <= 13000, '10-13 seconds of gravity pull');
+  assert.ok(core.SPIN_MS >= 12000 && core.SPIN_MS <= 14000, '~13 seconds of gravity pull');
   assert.ok(core.CRUSH_MS > 0 && core.CRUSH_MS < 2500, 'crush beat');
-  assert.ok(core.DARK_MS > 0 && core.DARK_MS < 1200, 'brief darkness');
+  assert.ok(core.DARK_MS >= 1400 && core.DARK_MS <= 2000, 'darkness holds before the flash');
+  assert.ok(core.BLAST_MS >= 1600 && core.BLAST_MS <= 2200, 'slow flash bloom/fade');
 });
 
 test('crushStateAt: words implode into the core, then fission splits outward', () => {
