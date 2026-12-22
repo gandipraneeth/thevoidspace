@@ -7,7 +7,7 @@
    always reach installed copies. */
 'use strict';
 
-var CACHE_VERSION = 'voidspace-b5dec4ebcb55';
+var CACHE_VERSION = 'voidspace-dd5d994fc6f0';
 
 var APP_SHELL = [
   './index.html',
