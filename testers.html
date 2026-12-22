@@ -53,6 +53,21 @@
   .status p { color: #d8d8d8; font-size: 15px; line-height: 1.6; }
   .status .gold { color: #d4af37; }
   .status a { color: #e8c98a; }
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; z-index: 50;
+    background: rgba(0,0,0,.82); align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    width: 100%; max-width: 400px; background: #0d0d0d; border: 1px solid rgba(212,175,55,.45);
+    border-radius: 20px; padding: 30px 24px 24px; text-align: center;
+    box-shadow: 0 0 44px rgba(212,175,55,.18);
+  }
+  .modal .hole { width: 84px; height: 84px; margin-bottom: 14px; }
+  .modal h2 { font-size: 22px; font-weight: 650; margin-bottom: 14px; }
+  .modal p { color: #d8d8d8; font-size: 15px; line-height: 1.6; margin-bottom: 12px; }
+  .modal .gold { color: #e8c98a; font-weight: 600; }
+  .modal button { margin-top: 14px; }
   @media (max-width: 360px) {
     h1 { font-size: 28px; }
     .hole { width: 128px; height: 128px; }
@@ -88,8 +103,15 @@
       <button type="submit" id="submit">Request tester access</button>
     </form>
 
-    <div class="status" id="success" role="status">
-      <p><span class="gold">Thank you.</span> We will add you as a tester and email you the link: click the link and become a tester.</p>
+    <div class="modal-backdrop" id="success">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="success-title">
+        <div class="hole" aria-hidden="true"><div class="sphere"></div><div class="disc"></div></div>
+        <h2 id="success-title">Thank you.</h2>
+        <p>You will receive an email with the tester link from <span class="gold">praneethgandi3@gmail.com</span> within 1 hour.</p>
+        <p>Make sure you click the link and select <span class="gold">&lsquo;Become a tester&rsquo;</span>. Then click download and install the app.</p>
+        <p>You can reply to the same email with your response or feedback.</p>
+        <button type="button" id="success-dismiss">Got it</button>
+      </div>
     </div>
     <div class="status" id="failure" role="alert">
       <p>Something went wrong sending your signup. Please try again, or use the
@@ -109,6 +131,21 @@
   var button = document.getElementById("submit");
   var success = document.getElementById("success");
   var failure = document.getElementById("failure");
+  var dismiss = document.getElementById("success-dismiss");
+
+  function showSuccess() {
+    form.style.display = "none";
+    success.classList.add("show");
+    dismiss.focus();
+  }
+  function hideSuccess() { success.classList.remove("show"); }
+  dismiss.addEventListener("click", hideSuccess);
+  success.addEventListener("click", function (event) {
+    if (event.target === success) hideSuccess();
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") hideSuccess();
+  });
 
   function fieldError(id, input, show) {
     document.getElementById(id).classList.toggle("show", show);
@@ -127,8 +164,7 @@
     var honeypot = document.getElementById("website");
 
     if (honeypot.value) { // bot trap: pretend success, send nothing
-      form.style.display = "none";
-      success.classList.add("show");
+      showSuccess();
       return;
     }
 
@@ -150,8 +186,7 @@
 
     fetch(FORM_ACTION, { method: "POST", mode: "no-cors", body: body })
       .then(function () {
-        form.style.display = "none";
-        success.classList.add("show");
+        showSuccess();
       })
       .catch(function () {
         failure.classList.add("show");
