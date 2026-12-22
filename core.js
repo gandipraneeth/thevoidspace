@@ -235,6 +235,94 @@
     return best;
   }
 
+  // One line-height for the stage text and the particle sampling alike,
+  // so the on-screen block and the particle block are the same height.
+  const STAGE_LINE_HEIGHT_RATIO = 1.25;
+  // The stage text box is capped at 92% of the stage area in CSS
+  // (.stage-text { max-width: 92% }); fitting uses the same fraction so
+  // the fit width can never exceed the DOM text width.
+  const STAGE_TEXT_WIDTH_FRACTION = 0.92;
+  const STAGE_MAX_FIT_WIDTH = 560;
+
+  /**
+   * Width available for fitting stage text, derived from the stage AREA
+   * (the stable parent container), never from the text node itself: the
+   * text node is empty at release time and again mid-dissolve, so its
+   * width is 0 exactly when the fit is computed. Capped at 560px and at
+   * the viewport minus page padding. Falls back to the viewport cap
+   * when the area width is unknown (e.g. before first layout).
+   */
+  function stageFitWidth(stageAreaWidth, viewportWidth) {
+    const viewCap = Number.isFinite(viewportWidth) && viewportWidth > 32
+      ? Math.floor(viewportWidth - 32) : STAGE_MAX_FIT_WIDTH;
+    let width = Math.min(STAGE_MAX_FIT_WIDTH, viewCap);
+    if (Number.isFinite(stageAreaWidth) && stageAreaWidth > 0) {
+      width = Math.min(width, Math.floor(stageAreaWidth * STAGE_TEXT_WIDTH_FRACTION));
+    }
+    return width > 0 ? width : 280;
+  }
+
+  /**
+   * Height budget for the fitted text block: at least the stage area's
+   * resting height, and up to ~42% of the viewport (capped at 340px) so
+   * long worries can use the room the card can grow into without pushing
+   * the form far off screen. Short landscape screens get a tight budget,
+   * which shrinks the font instead of overflowing the stage.
+   */
+  function stageHeightBudget(stageBaseHeight, viewportHeight) {
+    const base = Number.isFinite(stageBaseHeight) && stageBaseHeight > 0 ? stageBaseHeight : 210;
+    const viewPart = Number.isFinite(viewportHeight) && viewportHeight > 0
+      ? Math.min(340, Math.floor(viewportHeight * 0.42)) : base;
+    return Math.max(base, viewPart);
+  }
+
+  /**
+   * Fit a worry into the stage as one block: the single result drives
+   * BOTH the DOM stage text (font size, explicit line breaks, line
+   * height, block height) and the particle sampling, so the worry does
+   * not change size when it converts to particles.
+   *
+   * Picks the largest size whose wrapped lines fit maxLines AND whose
+   * block height (lines x size x lineHeightRatio) fits maxBlockHeight.
+   * If no size satisfies both, the height clamp wins (largest size that
+   * fits the height, even with extra lines); if even minSize is too
+   * tall, the minSize result is returned with every character kept —
+   * the block is then as short as it can possibly be.
+   *
+   * fitWidth is the stage fit width (see stageFitWidth); lines are
+   * wrapped to fitWidth - padding so canvas measurement and DOM layout
+   * always agree with room to spare.
+   * Returns { size, lines, lineHeight, blockHeight, width, maxWidth }.
+   */
+  function fitStageBlock(text, measureAt, fitWidth, options) {
+    const opts = options || {};
+    const maxSize = opts.maxSize == null ? 40 : opts.maxSize;
+    const minSize = opts.minSize == null ? 9 : opts.minSize;
+    const maxLines = opts.maxLines == null ? 8 : opts.maxLines;
+    const maxBlockHeight = opts.maxBlockHeight == null ? Infinity : opts.maxBlockHeight;
+    const padding = opts.padding == null ? 24 : opts.padding;
+    const ratio = opts.lineHeightRatio == null ? STAGE_LINE_HEIGHT_RATIO : opts.lineHeightRatio;
+    const width = Math.max(40, Math.floor(fitWidth) || 280);
+    const maxWidth = Math.max(20, width - padding);
+    let heightFit = null; // largest size whose block fits the height budget
+    let linesFit = null; // smallest size whose lines fit maxLines
+    let smallest = null; // minSize result: every character, shortest block
+    for (let size = maxSize; size >= minSize; size -= 1) {
+      const lines = wrapTextLines(text, function (s) { return measureAt(s, size); }, maxWidth);
+      const lineHeight = size * ratio;
+      const blockHeight = lines.length * lineHeight;
+      const candidate = {
+        size: size, lines: lines, lineHeight: lineHeight,
+        blockHeight: blockHeight, width: width, maxWidth: maxWidth,
+      };
+      if (size === minSize) smallest = candidate;
+      if (lines.length <= maxLines) linesFit = candidate;
+      if (blockHeight <= maxBlockHeight && !heightFit) heightFit = candidate;
+      if (lines.length <= maxLines && blockHeight <= maxBlockHeight) return candidate;
+    }
+    return heightFit || linesFit || smallest;
+  }
+
   /**
    * Elapsed active time between startMs and nowMs, excluding hidden-tab
    * spans. pauses is a list of { start, end } timestamps (end may be null
@@ -304,6 +392,12 @@
     breakWord: breakWord,
     wrapTextLines: wrapTextLines,
     fitWorryText: fitWorryText,
+    STAGE_LINE_HEIGHT_RATIO: STAGE_LINE_HEIGHT_RATIO,
+    STAGE_TEXT_WIDTH_FRACTION: STAGE_TEXT_WIDTH_FRACTION,
+    STAGE_MAX_FIT_WIDTH: STAGE_MAX_FIT_WIDTH,
+    stageFitWidth: stageFitWidth,
+    stageHeightBudget: stageHeightBudget,
+    fitStageBlock: fitStageBlock,
     activeElapsedMs: activeElapsedMs,
     emptyStats: emptyStats,
     recordRelease: recordRelease,

@@ -77,6 +77,14 @@ Pure logic (particle timing, breathing phases, stats, prompt rotation) lives in 
 node --test
 ```
 
+After changing any app file, refresh the service-worker cache version so installed copies pick up the update:
+
+```bash
+node scripts/stamp-sw.mjs
+```
+
+This stamps `CACHE_VERSION` in `sw.js` with a content hash of the app shell; a changed hash makes browsers install a fresh cache instead of serving a stale shell.
+
 ## 🛠️ How it works
 
 | File | Role |

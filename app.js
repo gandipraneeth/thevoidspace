@@ -9,6 +9,7 @@
   const input = document.getElementById('worryInput');
   const releaseBtn = document.getElementById('releaseBtn');
   const promptText = document.getElementById('promptText');
+  const stageArea = document.getElementById('stageArea');
   const stageText = document.getElementById('stageText');
   const breathWrap = document.getElementById('breathWrap');
   const breathCircle = document.getElementById('breathCircle');
@@ -57,6 +58,13 @@
   let dissolveStart = 0;
   let dissolveMs = 0;
   let dissolveText = '';
+  // The one fit driving both the stage text and the particle sampling
+  // for the current release; recomputed (from the stage area, never the
+  // text node) when a resize lands mid-sequence.
+  let activeFit = null;
+  // The worry currently shown as DOM stage text (reduced-motion path),
+  // kept so a resize can refit the exact original text.
+  let stageTextValue = '';
   let rafId = null;
   let viewW = 0;
   let viewH = 0;
@@ -186,10 +194,18 @@
     canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     seedStars();
-    // A resize/rotation mid-dissolve invalidates particle origins; resample.
+    // A resize/rotation mid-sequence invalidates the fit and particle
+    // origins; refit from the stage area (stable whether or not the
+    // text node currently holds the worry) and resample.
     if (particles.length && dissolveText) {
-      particles = core.createParticles(sampleTextPoints(dissolveText), core.seedFromText(dissolveText));
+      activeFit = computeStageFit(dissolveText);
+      reserveStageBlock(activeFit);
+      particles = core.createParticles(sampleTextPoints(dissolveText, activeFit), core.seedFromText(dissolveText));
       if (!particles.length) startBreathing();
+    } else if (stageTextValue) {
+      // Reduced-motion fade is showing the DOM text: refit it in place.
+      activeFit = computeStageFit(stageTextValue);
+      renderStageText(activeFit);
     }
   }
 
@@ -227,41 +243,92 @@
     ctx.globalAlpha = 1;
   }
 
-  // Width available for the dissolving text: the card's text area, never
-  // wider than the viewport on tiny screens.
-  function stageWidth() {
-    const rect0 = stageText.getBoundingClientRect();
-    return Math.max(160, Math.min(560, Math.floor(rect0.width) || 280, viewW - 32));
+  // Measure text exactly as the stage text renders it: same computed
+  // font family and weight, so canvas fitting/sampling and DOM layout
+  // agree on every line width.
+  let measureCtx = null;
+  let stageFont = null;
+  function measureStageText(s, size) {
+    if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+    if (!stageFont) {
+      const cs = window.getComputedStyle(stageText);
+      stageFont = { weight: cs.fontWeight || '600', family: cs.fontFamily || 'sans-serif' };
+    }
+    measureCtx.font = stageFont.weight + ' ' + size + 'px ' + stageFont.family;
+    return measureCtx.measureText(s).width;
   }
 
-  // Fit a worry into the stage: shrink the font (below the old 16px floor
-  // when needed) and wrap — breaking over-wide words — so every character
-  // is drawn and dissolves. Nothing is clipped or silently dropped.
-  function fitStageText(text, w) {
-    const scratch = document.createElement('canvas').getContext('2d');
-    return core.fitWorryText(text, function (s, size) {
-      scratch.font = '700 ' + size + 'px sans-serif';
-      return scratch.measureText(s).width;
-    }, w - 24, { maxSize: 40, minSize: 9, maxLines: 8 });
+  // Fit a worry into the stage AREA (the parent container, whose size
+  // does not depend on whether the text node is empty). This single
+  // fit — font size, line breaks, line height, block height — drives
+  // both the DOM stage text and the particle sampling, so the worry
+  // keeps its size and position when it converts to particles, and a
+  // resize mid-dissolve refits to the same answer release would give.
+  function computeStageFit(text) {
+    // Measure with the stage text box unreserved: its fitted width
+    // would otherwise inflate the card's min-content size and feed
+    // back into the measurement after a resize to a narrower screen.
+    // Callers re-apply the reservation (renderStageText /
+    // reserveStageBlock) in the same task, so nothing flickers.
+    stageText.style.width = '';
+    stageText.style.height = '';
+    const rect = stageArea.getBoundingClientRect();
+    const fitWidth = core.stageFitWidth(rect.width, viewW || window.innerWidth);
+    // The stage area's resting height comes from its CSS min-height
+    // (210px, 180px on phones, 118px on short screens) — unaffected by
+    // the block currently reserved inside it.
+    const baseHeight = parseFloat(window.getComputedStyle(stageArea).minHeight) || rect.height;
+    const budget = core.stageHeightBudget(baseHeight, viewH || window.innerHeight);
+    return core.fitStageBlock(text, measureStageText, fitWidth, {
+      maxSize: 40, minSize: 9, maxLines: 8, maxBlockHeight: budget,
+    });
   }
 
-  function sampleTextPoints(text) {
+  // Size the stage text box to the fitted block and keep that space
+  // reserved while the text dissolves, so the stage does not collapse
+  // (and the form does not jump) when the text node empties.
+  function reserveStageBlock(fit) {
+    stageText.style.width = fit.width + 'px';
+    stageText.style.height = Math.ceil(fit.blockHeight) + 'px';
+  }
+
+  // Render the fitted lines as DOM text: same font size, same explicit
+  // line breaks, same line height the particle sampling will use.
+  function renderStageText(fit) {
+    stageText.style.fontSize = fit.size + 'px';
+    stageText.style.lineHeight = fit.lineHeight + 'px';
+    reserveStageBlock(fit);
+    stageText.textContent = fit.lines.join('\n');
+  }
+
+  function clearStageText() {
+    stageText.textContent = '';
+    stageText.style.fontSize = '';
+    stageText.style.lineHeight = '';
+    stageText.style.width = '';
+    stageText.style.height = '';
+    stageText.classList.remove('fading');
+    stageTextValue = '';
+    activeFit = null;
+  }
+
+  function sampleTextPoints(text, fit) {
     const off = document.createElement('canvas');
-    const w = stageWidth();
-    const fit = fitStageText(text, w);
+    const w = fit.width;
     const size = fit.size;
     const lines = fit.lines;
-    const lineH = size * 1.25;
-    // The canvas grows with the line count so long worries fit in full.
+    const lineH = fit.lineHeight;
+    // The sampling canvas is exactly the fitted block: same width,
+    // same lines, same line height as the DOM text it replaces.
     off.width = w;
-    off.height = Math.max(120, Math.ceil(lines.length * lineH) + 24);
+    off.height = Math.max(1, Math.ceil(fit.blockHeight));
     const octx = off.getContext('2d');
     octx.fillStyle = '#fff';
     octx.textAlign = 'center';
     octx.textBaseline = 'middle';
-    octx.font = '700 ' + size + 'px sans-serif';
+    octx.font = stageFont.weight + ' ' + size + 'px ' + stageFont.family;
     lines.forEach(function (l, i) {
-      octx.fillText(l, w / 2, off.height / 2 + (i - (lines.length - 1) / 2) * lineH);
+      octx.fillText(l, w / 2, (i + 0.5) * lineH);
     });
     let data;
     try {
@@ -269,16 +336,27 @@
     } catch (e) {
       return [];
     }
-    // Center on the stage area (stable even when the text node is empty,
-    // e.g. when resampling after a resize mid-dissolve).
-    const rect = stageText.parentNode.getBoundingClientRect();
-    const originX = rect.left + rect.width / 2 - w / 2;
-    const originY = rect.top + rect.height / 2 - off.height / 2;
+    // Center the block on the stage area, where the DOM text sat. The
+    // reserved block keeps the stage at least block-height tall, so
+    // the block stays inside it; the scale factors are a final guard
+    // for extreme resizes, shrinking the sampled block into the stage
+    // rather than letting it spill over the prompt or form.
+    const rect = stageArea.getBoundingClientRect();
+    const scaleX = rect.width > 0 && w > rect.width ? rect.width / w : 1;
+    const scaleY = rect.height > 0 && fit.blockHeight > rect.height * 1.15
+      ? rect.height / fit.blockHeight : 1;
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
     const points = [];
     const step = 4;
     for (let y = 0; y < off.height; y += step) {
       for (let x = 0; x < w; x += step) {
-        if (data[(y * w + x) * 4 + 3] > 120) points.push({ x: originX + x, y: originY + y });
+        if (data[(y * w + x) * 4 + 3] > 120) {
+          points.push({
+            x: centerX + (x - w / 2) * scaleX,
+            y: centerY + (y - off.height / 2) * scaleY,
+          });
+        }
       }
     }
     const target = core.particleCountForText(text);
@@ -315,9 +393,7 @@
 
   /* ---------- breathing sequence ---------- */
   function startBreathing() {
-    stageText.textContent = '';
-    stageText.style.fontSize = '';
-    stageText.classList.remove('fading');
+    clearStageText();
     // The worry has dissolved; drop every reference to its text.
     dissolveText = '';
     breathWrap.hidden = false;
@@ -377,20 +453,26 @@
     // Screen readers get a generic announcement — never the worry itself.
     announce('Releasing your worry…');
 
-    // Size the on-screen text with the same fit used for the dissolve, so
-    // long worries are fully visible before they break into particles.
-    stageText.style.fontSize = fitStageText(text, stageWidth()).size + 'px';
-    stageText.textContent = text;
+    // One fit, computed from the stage area, sizes the on-screen text
+    // and (below) the particle sampling identically — same font size,
+    // same line breaks, same block height — so the worry does not jump
+    // when it converts to particles.
+    activeFit = computeStageFit(text);
+    stageTextValue = text;
+    renderStageText(activeFit);
     if (reducedMotion) {
       requestAnimationFrame(function () { stageText.classList.add('fading'); });
       setTimeout(startBreathing, 1100);
       return;
     }
-    // Let the text paint, then sample it into particles.
+    // Let the text paint, then sample it into particles. The text
+    // node empties but its fitted box stays reserved, holding the
+    // stage open at exactly the block's size while it dissolves.
     dissolveText = text;
     requestAnimationFrame(function () {
-      const points = sampleTextPoints(text);
+      const points = sampleTextPoints(text, activeFit);
       stageText.textContent = '';
+      stageTextValue = '';
       particles = core.createParticles(points, core.seedFromText(text));
       dissolveMs = core.dissolveDurationMs(text);
       dissolveStart = performance.now();
@@ -461,7 +543,15 @@
 
   if ('serviceWorker' in navigator && window.isSecureContext) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function () { /* offline is a bonus, never a blocker */ });
+      navigator.serviceWorker.register('sw.js')
+        .then(function (reg) {
+          // Ask for an update check now instead of waiting for the
+          // browser's throttled navigation check: CACHE_VERSION is a
+          // content hash (scripts/stamp-sw.mjs), so a changed shell
+          // installs promptly and serves on the next visit.
+          if (reg && typeof reg.update === 'function') return reg.update();
+        })
+        .catch(function () { /* offline is a bonus, never a blocker */ });
     });
   }
 

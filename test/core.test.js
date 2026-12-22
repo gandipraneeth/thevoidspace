@@ -159,3 +159,107 @@ test('releaseMessage scales with total', () => {
   assert.match(core.releaseMessage(1234), /1,234/);
   assert.equal(core.formatCount(-3), '0');
 });
+
+// --- Stage fitting: one fit for DOM text + particles (desktop B1 fix) ---
+
+// Representative stage-area widths from the card layout: the card is
+// min(680px, 100%) with stage padding and card padding subtracted.
+const STAGE_CASES = [
+  { viewport: 320, stageArea: 256 },
+  { viewport: 390, stageArea: 312 },
+  { viewport: 1280, stageArea: 598 },
+];
+
+const WORRY_280 = ('I keep worrying about tomorrow and everything I still have to do, '
+  + 'the bills, the deadlines, the messages I have not answered, and '
+  + 'whether I am doing enough for the people I love. It circles back '
+  + 'every night and I just want a quiet moment to breathe and let it '
+  + 'rest somewhere else for a while tonight please.').slice(0, 279) + '!';
+
+test('stageFitWidth comes from the stage area, never wider than the DOM text box', () => {
+  assert.equal(WORRY_280.length, 280);
+  for (const { viewport, stageArea } of STAGE_CASES) {
+    const domTextWidth = Math.floor(stageArea * core.STAGE_TEXT_WIDTH_FRACTION);
+    const w = core.stageFitWidth(stageArea, viewport);
+    assert.equal(w, domTextWidth, `viewport ${viewport}`);
+    assert.ok(w <= domTextWidth, 'fit width never exceeds DOM text width');
+    assert.ok(w <= viewport - 32, 'fit width stays inside the viewport');
+  }
+  // Desktop no longer collapses to the old empty-node 280px fallback.
+  assert.equal(core.stageFitWidth(598, 1280), 550);
+  // Capped sensibly on very wide layouts, viewport-capped when the
+  // area is unknown (before first layout).
+  assert.equal(core.stageFitWidth(4000, 2560), core.STAGE_MAX_FIT_WIDTH);
+  assert.equal(core.stageFitWidth(0, 390), 358);
+  assert.equal(core.stageFitWidth(0, 1280), core.STAGE_MAX_FIT_WIDTH);
+});
+
+test('stageHeightBudget keeps the stage resting height and caps by viewport', () => {
+  assert.equal(core.stageHeightBudget(210, 800), 336); // desktop: 42% of 800
+  assert.equal(core.stageHeightBudget(180, 844), 340); // phone: capped at 340
+  assert.equal(core.stageHeightBudget(118, 390), 163); // short landscape: tight
+  assert.equal(core.stageHeightBudget(210, 320), 210); // never below resting height
+});
+
+test('fitStageBlock is a single consistent fit: size, lines, line height, block height', () => {
+  const fit = core.fitStageBlock(WORRY_280, measureAt, 550, { maxBlockHeight: 336 });
+  // DOM rendering and particle sampling both consume exactly these fields.
+  assert.equal(fit.width, 550);
+  assert.equal(fit.maxWidth, 550 - 24);
+  assert.equal(fit.lineHeight, fit.size * core.STAGE_LINE_HEIGHT_RATIO);
+  assert.equal(fit.blockHeight, fit.lines.length * fit.lineHeight);
+  for (const l of fit.lines) assert.ok(measureAt(l, fit.size) <= fit.maxWidth, 'line fits: ' + l);
+  // The DOM text (lines joined with breaks) and the sampled canvas
+  // (same lines) both reconstruct the full worry.
+  assert.equal(fit.lines.join(' ').replace(/\s+/g, ' '), WORRY_280);
+  assert.equal(fit.lines.join('\n').replace(/\s+/g, ' '), WORRY_280);
+  assert.ok(fit.lines.length <= 8);
+  assert.ok(fit.blockHeight <= 336);
+  // Deterministic: recomputing (e.g. on resize mid-dissolve, when the
+  // text node is empty) yields the identical fit — no shrink jump.
+  assert.deepEqual(core.fitStageBlock(WORRY_280, measureAt, 550, { maxBlockHeight: 336 }), fit);
+});
+
+test('fitStageBlock fits a 280-char worry at 320 / 390 / 1280 widths', () => {
+  const budgets = { 320: core.stageHeightBudget(180, 568), 390: core.stageHeightBudget(180, 844), 1280: core.stageHeightBudget(210, 800) };
+  const sizes = {};
+  for (const { viewport, stageArea } of STAGE_CASES) {
+    const w = core.stageFitWidth(stageArea, viewport);
+    const fit = core.fitStageBlock(WORRY_280, measureAt, w, { maxBlockHeight: budgets[viewport] });
+    sizes[viewport] = fit.size;
+    assert.equal(fit.lines.join(' ').replace(/\s+/g, ' '), WORRY_280, `all text kept at ${viewport}`);
+    for (const l of fit.lines) assert.ok(measureAt(l, fit.size) <= fit.maxWidth);
+    assert.ok(fit.blockHeight <= budgets[viewport], `block clamped at ${viewport}: ${fit.blockHeight} <= ${budgets[viewport]}`);
+    assert.equal(fit.blockHeight, fit.lines.length * fit.size * 1.25);
+  }
+  // Wider stage, larger type — desktop is not stuck at the phone size.
+  assert.ok(sizes[1280] > sizes[390], `desktop ${sizes[1280]} > phone ${sizes[390]}`);
+  assert.ok(sizes[390] >= sizes[320]);
+});
+
+// W is the widest common glyph; measure it realistically.
+const measureW = (s, size) => [...s].reduce((sum, ch) => sum + (ch === 'W' ? 0.94 : ch === ' ' ? 0.3 : 0.5) * size, 0);
+
+test('fitStageBlock keeps every character of 280xW and clamps its block height', () => {
+  const word = 'W'.repeat(280);
+  for (const { viewport, stageArea } of STAGE_CASES) {
+    const w = core.stageFitWidth(stageArea, viewport);
+    const budget = core.stageHeightBudget(viewport === 1280 ? 210 : 180, viewport === 1280 ? 800 : 844);
+    const fit = core.fitStageBlock(word, measureW, w, { maxBlockHeight: budget });
+    assert.equal(fit.lines.join(''), word, `no W lost at ${viewport}`);
+    for (const l of fit.lines) assert.ok(measureW(l, fit.size) <= fit.maxWidth, `line fits at ${viewport}`);
+    assert.ok(fit.blockHeight <= budget, `height clamped at ${viewport}: ${fit.blockHeight} <= ${budget}`);
+  }
+});
+
+test('fitStageBlock shrinks the font to meet a tight height budget (short screens)', () => {
+  const roomy = core.fitStageBlock(WORRY_280, measureAt, 550, { maxBlockHeight: 336 });
+  const tight = core.fitStageBlock(WORRY_280, measureAt, 550, { maxBlockHeight: 150 });
+  assert.ok(tight.blockHeight <= 150, `tight block ${tight.blockHeight} <= 150`);
+  assert.ok(tight.size < roomy.size, 'font shrinks for the tight budget');
+  assert.equal(tight.lines.join(' ').replace(/\s+/g, ' '), WORRY_280);
+  // Even an impossible budget keeps every character at the smallest size.
+  const impossible = core.fitStageBlock('W'.repeat(280), measureW, 235, { maxBlockHeight: 40 });
+  assert.equal(impossible.size, 9);
+  assert.equal(impossible.lines.join(''), 'W'.repeat(280));
+});

@@ -1,10 +1,13 @@
 /* The Void Space — service worker.
    Network-first for page navigations (so updates arrive promptly, with
    the cached shell as the offline fallback); cache-first for static
-   assets. The app makes no external requests, so nothing else is fetched. */
+   assets. The app makes no external requests, so nothing else is fetched.
+   CACHE_VERSION is a content hash of the app shell, stamped by
+   scripts/stamp-sw.mjs — run it after changing any app file so updates
+   always reach installed copies. */
 'use strict';
 
-var CACHE_VERSION = 'voidspace-v3';
+var CACHE_VERSION = 'voidspace-fbcd56484b1e';
 
 var APP_SHELL = [
   './index.html',

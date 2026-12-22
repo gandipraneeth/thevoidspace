@@ -163,6 +163,11 @@ h1 {
   max-width: 92%;
   font-size: clamp(1.15rem, 3.4vw, 1.6rem);
   font-weight: 600;
+  /* The fitted block renders with explicit line breaks at this exact
+     line height; the particle sampling uses the same values, so the
+     text and its particles occupy the same block. */
+  line-height: 1.25;
+  white-space: pre-line;
   color: #dbe2ff;
   overflow-wrap: anywhere;
   transition: opacity 0.4s ease;
