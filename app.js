@@ -73,6 +73,11 @@
   let soundOn = false;
   let audioCtx = null;
   let masterOut = null;
+  // Praneeth asked for unmistakably louder sound ("if they want
+  // they will reduce the volume"): the mix is driven hard into a
+  // limiter-style compressor, so it is clearly audible on a phone
+  // at half volume without harsh clipping.
+  const MASTER_GAIN = 1.35;
   let stars = [];
   // Globe orbit state: the typed letters revolve around the black
   // hole while typing, then the same orbit accelerates into it.
@@ -161,20 +166,20 @@
   function announce(msg) { status.textContent = msg; }
 
   /* ---------- sound (generated tones, no audio files) ---------- */
-  // Everything routes through a gentle compressor so the clearer,
-  // louder mix (weighted toward harmonics phone speakers can
-  // actually reproduce) never clips or turns harsh.
+  // Everything routes through a limiter-style compressor so the
+  // loud mix (weighted toward 150-500Hz harmonics phone speakers
+  // can actually reproduce) stays clear instead of clipping.
   function outputNode() {
     if (!masterOut && audioCtx) {
       masterOut = audioCtx.createGain();
-      masterOut.gain.value = 0.9;
+      masterOut.gain.value = soundOn ? MASTER_GAIN : 0;
       if (typeof audioCtx.createDynamicsCompressor === 'function') {
         const comp = audioCtx.createDynamicsCompressor();
-        comp.threshold.value = -18;
-        comp.knee.value = 18;
-        comp.ratio.value = 6;
+        comp.threshold.value = -12;
+        comp.knee.value = 12;
+        comp.ratio.value = 10;
         comp.attack.value = 0.003;
-        comp.release.value = 0.25;
+        comp.release.value = 0.22;
         masterOut.connect(comp);
         comp.connect(audioCtx.destination);
       } else {
@@ -238,7 +243,26 @@
     // At init there has been no user gesture yet: don't create an
     // AudioContext or schedule a preview tone that could sound later.
     // The context is created lazily on the first toggle/release gesture.
-    if (on && !fromInit) { ensureAudio(); tone(392, 0.7, 0.09, 0); tone(784, 0.5, 0.03, 0); }
+    if (on && !fromInit) {
+      ensureAudio();
+      const out = outputNode();
+      if (out && audioCtx) {
+        const now = audioCtx.currentTime;
+        if (typeof out.gain.cancelAndHoldAtTime === 'function') out.gain.cancelAndHoldAtTime(now);
+        else { out.gain.cancelScheduledValues(now); out.gain.setValueAtTime(out.gain.value, now); }
+        out.gain.linearRampToValueAtTime(MASTER_GAIN, now + 0.06);
+      }
+      // Loud preview so turning sound on is unmistakable.
+      tone(392, 0.7, 0.24, 0); tone(784, 0.5, 0.09, 0); tone(1176, 0.35, 0.03, 0);
+    }
+    if (!on && masterOut && audioCtx) {
+      // Silence already-scheduled hum/tones too, with a short fade
+      // so the toggle never clicks.
+      const now = audioCtx.currentTime;
+      if (typeof masterOut.gain.cancelAndHoldAtTime === 'function') masterOut.gain.cancelAndHoldAtTime(now);
+      else { masterOut.gain.cancelScheduledValues(now); masterOut.gain.setValueAtTime(masterOut.gain.value, now); }
+      masterOut.gain.linearRampToValueAtTime(0, now + 0.06);
+    }
   }
 
   soundToggle.addEventListener('click', function () { setSound(!soundOn); });
@@ -798,11 +822,12 @@
     }
     // Crushing rumble: deep pressure building under the core,
     // weighted into harmonics a phone speaker can reproduce.
-    tone(52, 1.3, 0.16, 0);
-    tone(104, 1.25, 0.20, 0.05);
-    tone(156, 1.15, 0.16, 0.12);
-    tone(234, 0.9, 0.10, 0.45);
-    tone(312, 0.7, 0.06, 0.65);
+    tone(52, 1.3, 0.34, 0);
+    tone(104, 1.25, 0.46, 0.05);
+    tone(156, 1.15, 0.40, 0.12);
+    tone(234, 0.9, 0.30, 0.45);
+    tone(312, 0.7, 0.20, 0.65);
+    tone(468, 0.55, 0.10, 0.75);
     announce('The black hole has taken it all in.');
   }
 
@@ -894,12 +919,12 @@
     }
     // Low thump under the flash of light, with clear harmonics so
     // it lands on a phone speaker, not just in headphones.
-    tone(46, 1.2, 0.24, 0);
-    tone(92, 1.0, 0.20, 0.01);
-    tone(138, 0.85, 0.15, 0.02);
-    tone(276, 0.6, 0.08, 0.03);
-    tone(523, 0.5, 0.06, 0);
-    tone(1046, 0.35, 0.025, 0);
+    tone(46, 1.2, 0.52, 0);
+    tone(92, 1.0, 0.46, 0.01);
+    tone(138, 0.85, 0.38, 0.02);
+    tone(276, 0.6, 0.24, 0.03);
+    tone(523, 0.5, 0.16, 0);
+    tone(1046, 0.35, 0.07, 0);
     announce('Released. Now breathe with the lungs.');
   }
 
@@ -1094,8 +1119,8 @@
       if (state.phase !== lastPhase) {
         lastPhase = state.phase;
         breathLabel.textContent = state.phase;
-        if (state.phase === 'Breathe in') { tone(330, 2.6, 0.09, 0); tone(660, 2.2, 0.035, 0); }
-        if (state.phase === 'Breathe out') { tone(262, 2.6, 0.08, 0); tone(524, 2.2, 0.03, 0); }
+        if (state.phase === 'Breathe in') { tone(330, 2.6, 0.30, 0); tone(660, 2.2, 0.13, 0); tone(990, 1.8, 0.045, 0); }
+        if (state.phase === 'Breathe out') { tone(262, 2.6, 0.28, 0); tone(524, 2.2, 0.12, 0); tone(786, 1.8, 0.04, 0); }
       }
       breathCycle.textContent = state.done ? '' : 'Breath ' + state.cycle + ' of ' + core.BREATH_CYCLES;
       if (elapsed < total) requestAnimationFrame(step);
@@ -1118,9 +1143,9 @@
     promptIndex = core.nextIndex(promptIndex, core.PROMPTS.length);
     promptText.textContent = core.promptAt(promptIndex);
     announce(closingLine.textContent);
-    tone(523, 1.1, 0.08, 0);
-    tone(659, 1.4, 0.05, 0.18);
-    tone(1046, 0.9, 0.025, 0.18);
+    tone(523, 1.1, 0.22, 0);
+    tone(659, 1.4, 0.15, 0.18);
+    tone(1046, 0.9, 0.07, 0.18);
     busy = false;
     input.disabled = false;
     releaseBtn.disabled = false;
@@ -1173,29 +1198,30 @@
     if (!orbitLetters.length) startBreathing();
   }
 
-  // Low gravity hum under the long pull, if sound is on: deep and
-  // a little louder than the soft tones, rising in pitch and weight
-  // as the orbit accelerates across the full 13 seconds, ending
-  // as the crush takes over; silence in the darkness, thump at blast.
+  // Low gravity hum under the long pull, if sound is on: deep,
+  // loud and unmistakable, rising in pitch and weight as the
+  // orbit accelerates across the full 13 seconds, ending as the
+  // crush takes over; silence in the darkness, thump at blast.
   function gravityHum() {
     if (!soundOn || !audioCtx || audioCtx.state !== 'running') return;
     const t0 = audioCtx.currentTime;
     const spinSec = core.SPIN_MS / 1000;
     const gain = audioCtx.createGain();
     gain.gain.setValueAtTime(0, t0);
-    gain.gain.linearRampToValueAtTime(0.16, t0 + 0.8);
-    gain.gain.linearRampToValueAtTime(0.32, t0 + spinSec - 0.5);
+    gain.gain.linearRampToValueAtTime(0.34, t0 + 0.8);
+    gain.gain.linearRampToValueAtTime(0.72, t0 + spinSec - 0.5);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + spinSec + 0.05);
     gain.connect(outputNode());
     // Phone speakers cannot reproduce a 40Hz fundamental, so the
-    // hum's weight sits in its 150-400Hz harmonics: still deep and
-    // premium, but clearly audible in the hand.
+    // hum's weight sits in its 150-500Hz harmonics: still deep and
+    // premium, but clearly audible in the hand at half volume.
     const partials = [
-      { from: 42, to: 92, level: 0.50, type: 'sine' },
-      { from: 84, to: 184, level: 0.85, type: 'sine' },
-      { from: 126, to: 276, level: 0.68, type: 'triangle' },
-      { from: 168, to: 368, level: 0.42, type: 'sine' },
-      { from: 252, to: 552, level: 0.16, type: 'sine' },
+      { from: 55, to: 110, level: 0.28, type: 'sine' },
+      { from: 110, to: 220, level: 0.68, type: 'sine' },
+      { from: 165, to: 330, level: 0.72, type: 'triangle' },
+      { from: 220, to: 440, level: 0.55, type: 'sine' },
+      { from: 330, to: 660, level: 0.30, type: 'sine' },
+      { from: 440, to: 880, level: 0.13, type: 'sine' },
     ];
     for (const part of partials) {
       const osc = audioCtx.createOscillator();
