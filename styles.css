@@ -161,19 +161,69 @@ h1 {
 }
 .stage-text.fading { opacity: 0; }
 
-.breath-wrap { display: grid; place-items: center; gap: 14px; }
+.breath-wrap { display: grid; place-items: center; gap: 14px; position: relative; z-index: 2; }
 .breath-wrap[hidden] { display: none; }
 
-.breath-circle {
-  width: 104px; height: 104px; border-radius: 50%;
-  background: transparent;
-  border: 1.5px solid rgba(255,255,255,0.55);
-  box-shadow: 0 0 0 6px rgba(255,255,255,0.04), 0 0 44px rgba(255,255,255,0.12);
-  transform: scale(1);
-  will-change: transform;
+/* Hologram lungs: dark bodies, black-lined edges with a soft
+   white/grey hologram glow. They enlarge on the inhale and settle
+   back to normal on the exhale; JS drives scale + glow per frame. */
+.breath-lungs {
+  width: min(250px, 68vw);
+  height: auto;
+  transform-origin: 50% 55%;
+  will-change: transform, filter;
+  filter: drop-shadow(0 0 10px rgba(255,255,255,0.18));
+}
+.lung-body {
+  fill: rgba(255,255,255,0.055);
+  stroke: #050505;
+  stroke-width: 5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  filter: drop-shadow(0 0 3px rgba(255,255,255,0.85)) drop-shadow(0 0 9px rgba(255,255,255,0.28));
+}
+.lung-line {
+  fill: none;
+  stroke: rgba(245,245,245,0.92);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px rgba(255,255,255,0.45));
+}
+.lung-trachea { stroke-width: 2.2; }
+.lung-tree { stroke: rgba(212,212,212,0.55); stroke-width: 1.6; }
+.lung-scan {
+  fill: none;
+  stroke: rgba(255,255,255,0.10);
+  stroke-width: 1;
+  stroke-dasharray: 3 7;
 }
 
-.breath-label { margin: 30px 0 0; text-shadow: 0 2px 10px #000; font-size: 1.2rem; font-weight: 300; letter-spacing: 0.08em; }
+/* Breathing focus: the space, stars and black hole stay visible
+   but blurred; only the lungs and breathing text stay sharp. */
+#voidCanvas { transition: filter 1.4s ease, transform 1.4s ease; }
+body.breathing-focus #voidCanvas {
+  filter: blur(11px) brightness(0.72);
+  transform: scale(1.04);
+}
+.site-header, .site-footer, .eyebrow, h1, #worryForm, .hint,
+.stats, .release-message, .closing {
+  transition: filter 1.2s ease, opacity 1.2s ease;
+}
+body.breathing-focus .site-header,
+body.breathing-focus .site-footer,
+body.breathing-focus .eyebrow,
+body.breathing-focus h1,
+body.breathing-focus #worryForm,
+body.breathing-focus .hint,
+body.breathing-focus .stats,
+body.breathing-focus .release-message,
+body.breathing-focus .closing {
+  filter: blur(3px);
+  opacity: 0.45;
+}
+
+.breath-label { margin: 4px 0 0; text-shadow: 0 2px 10px #000; font-size: 1.25rem; font-weight: 300; letter-spacing: 0.08em; }
 .breath-cycle { margin: 0; color: var(--muted); font-size: 0.88rem; min-height: 1.2em; }
 
 #worryForm {
@@ -331,7 +381,7 @@ h1 {
   .stage { padding-top: 2px; padding-bottom: 12px; }
   h1 { font-size: clamp(1.3rem, 4vw, 1.8rem); }
   .stage-area { min-height: 190px; margin: 2px 0; }
-  .breath-circle { width: 84px; height: 84px; }
+  .breath-lungs { width: 170px; }
   .stats { margin-top: 12px; padding-top: 12px; }
   .closing { margin-top: 10px; }
   .site-footer { padding-top: 8px; }
@@ -339,7 +389,12 @@ h1 {
 
 @media (prefers-reduced-motion: reduce) {
   .stage-text { transition: opacity 0.9s ease; }
-  .breath-circle { will-change: auto; }
+  .breath-lungs { will-change: auto; }
+  /* Blur still separates focus, but nothing animates into it. */
+  #voidCanvas, .site-header, .site-footer, .eyebrow, h1,
+  #worryForm, .hint, .stats, .release-message, .closing {
+    transition: none;
+  }
 }
 
 @media (forced-colors: active) {
@@ -347,5 +402,9 @@ h1 {
   .stat-num { color: CanvasText; }
   .release-btn { border: 1px solid ButtonText; }
   .brand-mark { background: Canvas; border-color: CanvasText; box-shadow: none; }
-  .breath-circle { border-color: CanvasText; box-shadow: none; }
+  .lung-body { fill: Canvas; stroke: CanvasText; filter: none; }
+  .lung-line, .lung-tree { stroke: CanvasText; filter: none; }
+  .lung-scan { display: none; }
+  .breath-lungs { filter: none; }
+  body.breathing-focus #voidCanvas { filter: none; transform: none; }
 }

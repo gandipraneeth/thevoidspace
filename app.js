@@ -12,7 +12,7 @@
   const stageArea = document.getElementById('stageArea');
   const stageText = document.getElementById('stageText');
   const breathWrap = document.getElementById('breathWrap');
-  const breathCircle = document.getElementById('breathCircle');
+  const breathLungs = document.getElementById('breathLungs');
   const breathLabel = document.getElementById('breathLabel');
   const breathCycle = document.getElementById('breathCycle');
   const closingLine = document.getElementById('closingLine');
@@ -72,6 +72,7 @@
   let busy = false;
   let soundOn = false;
   let audioCtx = null;
+  let masterOut = null;
   let stars = [];
   // Globe orbit state: the typed letters revolve around the black
   // hole while typing, then the same orbit accelerates into it.
@@ -81,6 +82,8 @@
   let spinning = false;
   let spinStart = 0;
   let spinPhase0 = 0; // orbit phase captured at release
+  let crushStart = 0; // swallowed words crushed into the core
+  let crushGlyphs = [];
   let darkStart = 0; // all light dies before the blast
   let blastStart = 0;
   let blastActive = false;
@@ -151,6 +154,29 @@
   function announce(msg) { status.textContent = msg; }
 
   /* ---------- sound (generated tones, no audio files) ---------- */
+  // Everything routes through a gentle compressor so the clearer,
+  // louder mix (weighted toward harmonics phone speakers can
+  // actually reproduce) never clips or turns harsh.
+  function outputNode() {
+    if (!masterOut && audioCtx) {
+      masterOut = audioCtx.createGain();
+      masterOut.gain.value = 0.9;
+      if (typeof audioCtx.createDynamicsCompressor === 'function') {
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -18;
+        comp.knee.value = 18;
+        comp.ratio.value = 6;
+        comp.attack.value = 0.003;
+        comp.release.value = 0.25;
+        masterOut.connect(comp);
+        comp.connect(audioCtx.destination);
+      } else {
+        masterOut.connect(audioCtx.destination);
+      }
+    }
+    return masterOut;
+  }
+
   function ensureAudio() {
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -192,7 +218,7 @@
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + durationSec);
     // connect() chaining returns undefined in older WebKit — connect stepwise.
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
+    gain.connect(outputNode());
     osc.start(t0);
     osc.stop(t0 + durationSec + 0.05);
   }
@@ -205,7 +231,7 @@
     // At init there has been no user gesture yet: don't create an
     // AudioContext or schedule a preview tone that could sound later.
     // The context is created lazily on the first toggle/release gesture.
-    if (on && !fromInit) { ensureAudio(); tone(392, 0.7, 0.05, 0); }
+    if (on && !fromInit) { ensureAudio(); tone(392, 0.7, 0.09, 0); tone(784, 0.5, 0.03, 0); }
   }
 
   soundToggle.addEventListener('click', function () { setSound(!soundOn); });
@@ -601,6 +627,8 @@
     orbitLetters = [];
     orbitText = '';
     spinning = false;
+    crushStart = 0;
+    crushGlyphs = [];
     darkStart = 0;
   }
 
@@ -740,6 +768,106 @@
     ctx.globalAlpha = 1;
   }
 
+  // Every word is inside. Now they are crushed together at the
+  // center: the letters themselves compress into a dense glowing
+  // core that implodes, then fissions — streaks splitting outward —
+  // before darkness falls and the flash blast follows.
+  function startCrush(now) {
+    crushStart = now;
+    const chars = (releaseText || 'void').replace(/\s+/g, '').split('');
+    const rand = core.mulberry32(core.seedFromText(releaseText || 'void') ^ 0x9e3779b9);
+    crushGlyphs = [];
+    const count = Math.max(40, Math.min(96, chars.length * 3));
+    for (let i = 0; i < count; i++) {
+      crushGlyphs.push({
+        ch: chars[i % chars.length],
+        angle: rand() * Math.PI * 2,
+        radius: 0.15 + rand() * 0.85,
+        spin: (0.6 + rand() * 1.6) * (rand() < 0.5 ? -1 : 1),
+        size: 9 + rand() * 10,
+        warm: rand() < 0.35,
+      });
+    }
+    // Crushing rumble: deep pressure building under the core,
+    // weighted into harmonics a phone speaker can reproduce.
+    tone(52, 1.3, 0.16, 0);
+    tone(104, 1.25, 0.20, 0.05);
+    tone(156, 1.15, 0.16, 0.12);
+    tone(234, 0.9, 0.10, 0.45);
+    tone(312, 0.7, 0.06, 0.65);
+    announce('The black hole has taken it all in.');
+  }
+
+  function drawCrush(now, c) {
+    const q = Math.min(1, elapsedSince(crushStart, now) / core.CRUSH_MS);
+    const state = core.crushStateAt(q);
+    // The void dims around the core as pressure builds.
+    ctx.fillStyle = 'rgba(0,0,0,' + (0.45 * state.implode).toFixed(3) + ')';
+    ctx.fillRect(0, 0, viewW, viewH);
+    // Dense glowing core: warm heart, white-hot center.
+    const coreR = Math.max(4, c.r * 0.52 * state.coreRadius);
+    const glow = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, coreR * 3.2);
+    glow.addColorStop(0, 'rgba(255,255,255,' + (0.95 * state.brightness).toFixed(3) + ')');
+    glow.addColorStop(0.25, 'rgba(255,236,200,' + (0.75 * state.brightness).toFixed(3) + ')');
+    glow.addColorStop(0.6, 'rgba(232,184,119,' + (0.34 * state.brightness).toFixed(3) + ')');
+    glow.addColorStop(1, 'rgba(232,184,119,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, coreR * 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    // Contracting pressure ring.
+    ctx.strokeStyle = 'rgba(255,241,214,' + (0.55 * state.brightness).toFixed(3) + ')';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(c.x, c.y + c.r * DISC_ORBIT_Y, c.r * 1.5 * state.coreRadius + 8,
+      c.r * 0.32 * state.coreRadius + 3, HOLE_TILT, 0, Math.PI * 2);
+    ctx.stroke();
+    // The words themselves, crushed into the core: glyphs spiral
+    // inward, compress and brighten; as fission begins they are
+    // flung back out along radiating streaks.
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const g of crushGlyphs) {
+      const ang = g.angle + q * g.spin * 3.2;
+      const implodeR = g.radius * state.coreRadius;
+      const fissionR = state.fission * state.fission * (0.9 + g.radius * 1.7);
+      const dist = c.r * (implodeR + fissionR);
+      const x = c.x + Math.cos(ang) * dist;
+      const y = c.y + Math.sin(ang) * dist * 0.82;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(ang + Math.PI / 2);
+      ctx.globalAlpha = Math.min(1, 0.35 + 0.65 * state.brightness)
+        * (1 - 0.55 * state.fission);
+      ctx.fillStyle = g.warm ? '#ffe9c4' : '#ffffff';
+      ctx.shadowColor = 'rgba(255,226,180,0.8)';
+      ctx.shadowBlur = 8 * state.brightness;
+      ctx.font = ORBIT_FONT_WEIGHT + ' '
+        + Math.max(4, g.size * state.glyphScale) + 'px ' + ORBIT_FONT_FAMILY;
+      ctx.fillText(g.ch, 0, 0);
+      ctx.restore();
+    }
+    // Fission streaks splitting outward from the core.
+    if (state.fission > 0) {
+      const rand = core.mulberry32(777);
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 42; i++) {
+        const a = rand() * Math.PI * 2;
+        const inner = coreR * (0.5 + rand() * 0.7);
+        const outer = inner + state.streakLength * c.r * (0.8 + rand() * 1.9);
+        ctx.strokeStyle = 'rgba(255,241,214,'
+          + (0.75 * (1 - state.fission * 0.55)).toFixed(3) + ')';
+        ctx.lineWidth = 1 + rand() * 1.8;
+        ctx.beginPath();
+        ctx.moveTo(c.x + Math.cos(a) * inner, c.y + Math.sin(a) * inner * 0.82);
+        ctx.lineTo(c.x + Math.cos(a) * outer, c.y + Math.sin(a) * outer * 0.82);
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+    return q;
+  }
+
   function startBlast(now) {
     clearOrbit();
     blastStart = now;
@@ -756,11 +884,15 @@
         delay: rand() * 0.12,
       });
     }
-    // Low thump under the flash of light.
-    tone(46, 1.2, 0.16, 0);
-    tone(92, 0.8, 0.07, 0.02);
-    tone(523, 0.5, 0.03, 0);
-    announce('Released. Now breathe with the circle.');
+    // Low thump under the flash of light, with clear harmonics so
+    // it lands on a phone speaker, not just in headphones.
+    tone(46, 1.2, 0.24, 0);
+    tone(92, 1.0, 0.20, 0.01);
+    tone(138, 0.85, 0.15, 0.02);
+    tone(276, 0.6, 0.08, 0.03);
+    tone(523, 0.5, 0.06, 0);
+    tone(1046, 0.35, 0.025, 0);
+    announce('Released. Now breathe with the lungs.');
   }
 
   function drawBlast(now, c) {
@@ -811,10 +943,19 @@
     drawHoleFront(c, now, spinP, discGaps);
     drawOrbitLetters(now, c, false); // near side, over the disc
     if (spinning && spinP >= 1) {
-      // Every letter is inside. All light dies for a beat…
+      // Every letter is inside. The words are crushed into the
+      // core, imploding like nuclear fission in reverse…
       spinning = false;
-      darkStart = now;
       orbitLetters = [];
+      startCrush(now);
+    } else if (crushStart) {
+      const q = drawCrush(now, c);
+      if (q >= 1) {
+        crushStart = 0;
+        crushGlyphs = [];
+        // …then all light dies for a beat before the flash.
+        darkStart = now;
+      }
     } else if (darkStart) {
       const darkP = elapsedSince(darkStart, now) / core.DARK_MS;
       if (darkP >= 1) {
@@ -846,21 +987,38 @@
     releaseText = '';
     stageText.style.visibility = 'hidden';
     breathWrap.hidden = false;
-    announce('Now breathe with the circle.');
+    // Focus: space, stars and black hole blur away (still visible);
+    // only the hologram lungs and breathing text stay sharp.
+    document.body.classList.add('breathing-focus');
+    announce('Now breathe with the lungs.');
     const total = core.totalBreathMs();
     const start = performance.now();
     let lastPhase = '';
     function step(now) {
       const elapsed = elapsedSince(start, now);
       const state = core.breathPhaseAt(elapsed);
-      // Reduced motion: keep only a whisper of movement.
-      const scale = reducedMotion ? 1 + (state.scale - 1) * 0.25 : state.scale;
-      breathCircle.style.transform = 'scale(' + scale.toFixed(3) + ')';
+      // Lungs enlarge smoothly as you breathe in — easing with the
+      // inhale, glow brightening — then settle gently back to
+      // normal size and glow as you breathe out. Relief, visible.
+      // breathPhaseAt already eases with a sine, so motion is soft
+      // at both ends of every breath.
+      const fullness = Math.min(1, Math.max(0, (state.scale - 1) / 0.35));
+      if (reducedMotion) {
+        breathLungs.style.transform = 'scale(1)';
+        breathLungs.style.filter = 'drop-shadow(0 0 10px rgba(255,255,255,0.18))';
+      } else {
+        const lungsScale = 1 + fullness * 0.22;
+        breathLungs.style.transform = 'scale(' + lungsScale.toFixed(3) + ')';
+        const glowPx = 8 + fullness * 22;
+        const glowAlpha = (0.16 + fullness * 0.34).toFixed(3);
+        breathLungs.style.filter =
+          'drop-shadow(0 0 ' + glowPx.toFixed(1) + 'px rgba(255,255,255,' + glowAlpha + '))';
+      }
       if (state.phase !== lastPhase) {
         lastPhase = state.phase;
         breathLabel.textContent = state.phase;
-        if (state.phase === 'Breathe in') tone(330, 2.4, 0.035, 0);
-        if (state.phase === 'Breathe out') tone(262, 2.4, 0.03, 0);
+        if (state.phase === 'Breathe in') { tone(330, 2.6, 0.09, 0); tone(660, 2.2, 0.035, 0); }
+        if (state.phase === 'Breathe out') { tone(262, 2.6, 0.08, 0); tone(524, 2.2, 0.03, 0); }
       }
       breathCycle.textContent = state.done ? '' : 'Breath ' + state.cycle + ' of ' + core.BREATH_CYCLES;
       if (elapsed < total) requestAnimationFrame(step);
@@ -872,14 +1030,18 @@
   function finishRelease() {
     releaseText = '';
     breathWrap.hidden = true;
+    document.body.classList.remove('breathing-focus');
+    breathLungs.style.transform = '';
+    breathLungs.style.filter = '';
     stageText.style.visibility = '';
     closingLine.textContent = core.closingAt(closingIndex);
     closingIndex = core.nextIndex(closingIndex, core.CLOSING_LINES.length);
     promptIndex = core.nextIndex(promptIndex, core.PROMPTS.length);
     promptText.textContent = core.promptAt(promptIndex);
     announce(closingLine.textContent);
-    tone(523, 1.1, 0.04, 0);
-    tone(659, 1.4, 0.025, 0.18);
+    tone(523, 1.1, 0.08, 0);
+    tone(659, 1.4, 0.05, 0.18);
+    tone(1046, 0.9, 0.025, 0.18);
     busy = false;
     input.disabled = false;
     releaseBtn.disabled = false;
@@ -913,10 +1075,11 @@
     }
     releaseText = text;
     // The words are already revolving around the globe; Enter lets
-    // gravity win. The orbit spins faster and faster for 6.5 seconds
-    // while letters are grabbed one by one — random letters here and
-    // there, resisting, stretching, dragged into the center — then
-    // darkness, then a blast of light.
+    // gravity win. The orbit spins faster and faster for 11.5
+    // seconds while letters are grabbed one by one — random letters
+    // here and there, resisting, stretching, dragged into the
+    // center — then the words are crushed into the core, darkness,
+    // and a fission blast of light.
     spinPhase0 = orbitText ? currentOrbitPhase(performance.now()) : 0;
     orbitText = text;
     buildOrbitLetters(text);
@@ -931,28 +1094,34 @@
     if (!orbitLetters.length) startBreathing();
   }
 
-  // Low gravity hum under the spin, if sound is on: deep and a
-  // little louder than the soft tones, rising in pitch and weight
-  // as the orbit accelerates, cut to silence when the light dies.
+  // Low gravity hum under the long pull, if sound is on: deep and
+  // a little louder than the soft tones, rising in pitch and weight
+  // as the orbit accelerates across the full 11.5 seconds, ending
+  // as the crush takes over; silence in the darkness, thump at blast.
   function gravityHum() {
     if (!soundOn || !audioCtx || audioCtx.state !== 'running') return;
     const t0 = audioCtx.currentTime;
     const spinSec = core.SPIN_MS / 1000;
     const gain = audioCtx.createGain();
     gain.gain.setValueAtTime(0, t0);
-    gain.gain.linearRampToValueAtTime(0.07, t0 + 0.8);
-    gain.gain.linearRampToValueAtTime(0.14, t0 + spinSec - 0.5);
+    gain.gain.linearRampToValueAtTime(0.16, t0 + 0.8);
+    gain.gain.linearRampToValueAtTime(0.32, t0 + spinSec - 0.5);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + spinSec + 0.05);
-    gain.connect(audioCtx.destination);
+    gain.connect(outputNode());
+    // Phone speakers cannot reproduce a 40Hz fundamental, so the
+    // hum's weight sits in its 150-400Hz harmonics: still deep and
+    // premium, but clearly audible in the hand.
     const partials = [
-      { from: 38, to: 84, level: 1 },
-      { from: 57, to: 126, level: 0.45 },
-      { from: 76, to: 168, level: 0.18 },
+      { from: 42, to: 92, level: 0.50, type: 'sine' },
+      { from: 84, to: 184, level: 0.85, type: 'sine' },
+      { from: 126, to: 276, level: 0.68, type: 'triangle' },
+      { from: 168, to: 368, level: 0.42, type: 'sine' },
+      { from: 252, to: 552, level: 0.16, type: 'sine' },
     ];
     for (const part of partials) {
       const osc = audioCtx.createOscillator();
       const partGain = audioCtx.createGain();
-      osc.type = 'sine';
+      osc.type = part.type;
       osc.frequency.setValueAtTime(part.from, t0);
       osc.frequency.exponentialRampToValueAtTime(part.to, t0 + spinSec);
       partGain.gain.value = part.level;

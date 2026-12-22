@@ -283,7 +283,9 @@ test('orbitStateAt: slow start, accelerating spin, gravity collapse', () => {
   assert.ok(e.radiusFactor < 0.1);
   assert.equal(e.alpha, 0);
   assert.ok(e.stretch > d.stretch && d.stretch > 1);
-  assert.equal(core.SPIN_MS, 6500);
+  assert.equal(core.SPIN_MS, 11500);
+  assert.ok(core.ORBIT_PERIOD_MS >= 7000 && core.ORBIT_PERIOD_MS <= 10000, '7-10s typing revolution');
+  assert.ok(core.SPIN_MS >= 10000 && core.SPIN_MS <= 13000, '10-13s gravity pull');
   assert.ok(core.BLAST_MS > 0);
 });
 
@@ -383,7 +385,7 @@ test('releaseOrbitStateAt: starts at idle speed, spins very fast, orbit only tig
     const next = quarters[i + 1].rotation - quarters[i].rotation;
     assert.ok(next > prev, 'each quarter turns more than the last');
   }
-  assert.ok(Math.abs(quarters[4].rotation - Math.PI * 2 * 5.2) < 1e-9, 'very fast by the end');
+  assert.ok(Math.abs(quarters[4].rotation - Math.PI * 2 * 7.5) < 1e-9, 'very fast by the end');
   assert.ok(quarters[1].radiusFactor > 0.95, 'orbit holds early');
   // Uncaptured letters keep orbiting: gravity takes letters one by
   // one (capturePlan), it does not collapse the whole orbit at once.
@@ -397,7 +399,7 @@ test('capturePlan: staggered random one-by-one grabs across the spin', () => {
   assert.equal(plan.length, 40);
   const starts = plan.map((c) => c.start).sort((a, b) => a - b);
   assert.ok(starts[0] >= 0.04 && starts[0] < 0.15, 'first grab early');
-  assert.ok(starts[starts.length - 1] > 0.65 && starts[starts.length - 1] <= 0.78, 'last grab late');
+  assert.ok(starts[starts.length - 1] > 0.7 && starts[starts.length - 1] <= 0.84, 'last grab late');
   // Spread out, not all at once: mid-sequence only some are grabbed.
   const grabbedByHalf = plan.filter((c) => c.start < 0.5).length;
   assert.ok(grabbedByHalf > 5 && grabbedByHalf < 35, 'one by one, got ' + grabbedByHalf);
@@ -432,15 +434,40 @@ test('captureStateAt: resists, stretches, then is dragged in and swallowed', () 
   }
 });
 
-test('releaseSequenceAt: spin, then darkness, then blast of light', () => {
+test('releaseSequenceAt: pull, crush, darkness, then fission blast', () => {
   assert.equal(core.releaseSequenceAt(0).phase, 'spin');
   assert.equal(core.releaseSequenceAt(core.SPIN_MS - 1).phase, 'spin');
-  assert.equal(core.releaseSequenceAt(core.SPIN_MS).phase, 'dark');
-  assert.equal(core.releaseSequenceAt(core.SPIN_MS + core.DARK_MS - 1).phase, 'dark');
-  assert.equal(core.releaseSequenceAt(core.SPIN_MS + core.DARK_MS).phase, 'blast');
-  assert.equal(core.releaseSequenceAt(core.SPIN_MS + core.DARK_MS + core.BLAST_MS).phase, 'done');
-  assert.ok(core.SPIN_MS >= 6000 && core.SPIN_MS <= 7000, '6-7 seconds of spin');
+  assert.equal(core.releaseSequenceAt(core.SPIN_MS).phase, 'crush');
+  assert.equal(core.releaseSequenceAt(core.SPIN_MS + core.CRUSH_MS - 1).phase, 'crush');
+  assert.equal(core.releaseSequenceAt(core.SPIN_MS + core.CRUSH_MS).phase, 'dark');
+  assert.equal(core.releaseSequenceAt(core.SPIN_MS + core.CRUSH_MS + core.DARK_MS - 1).phase, 'dark');
+  assert.equal(core.releaseSequenceAt(core.SPIN_MS + core.CRUSH_MS + core.DARK_MS).phase, 'blast');
+  assert.equal(
+    core.releaseSequenceAt(core.SPIN_MS + core.CRUSH_MS + core.DARK_MS + core.BLAST_MS).phase,
+    'done');
+  assert.ok(core.SPIN_MS >= 10000 && core.SPIN_MS <= 13000, '10-13 seconds of gravity pull');
+  assert.ok(core.CRUSH_MS > 0 && core.CRUSH_MS < 2500, 'crush beat');
   assert.ok(core.DARK_MS > 0 && core.DARK_MS < 1200, 'brief darkness');
+});
+
+test('crushStateAt: words implode into the core, then fission splits outward', () => {
+  const start = core.crushStateAt(0);
+  const mid = core.crushStateAt(0.4);
+  const fission = core.crushStateAt(0.8);
+  const end = core.crushStateAt(1);
+  assert.equal(start.implode, 0);
+  assert.equal(start.fission, 0);
+  assert.equal(start.coreRadius, 1);
+  // Implosion: core collapses, glyphs compress, brightness climbs.
+  assert.ok(mid.coreRadius < start.coreRadius);
+  assert.ok(mid.glyphScale < start.glyphScale);
+  assert.ok(mid.brightness > start.brightness);
+  assert.equal(mid.fission, 0, 'no fission before the crush completes');
+  // Fission: streaks split outward while the core stays dense.
+  assert.ok(fission.fission > 0 && fission.streakLength > 0);
+  assert.ok(end.streakLength > fission.streakLength);
+  assert.ok(end.coreRadius < 0.3, 'core stays crushed');
+  assert.equal(end.brightness, 1);
 });
 
 test('orbitPlan: one ring on the gold line, full ellipse arc, long text shrinks', () => {

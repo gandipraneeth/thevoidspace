@@ -43,7 +43,21 @@
       <div id="stageArea" class="stage-area">
         <p id="stageText" class="stage-text" aria-hidden="true"></p>
         <div id="breathWrap" class="breath-wrap" hidden>
-          <div id="breathCircle" class="breath-circle" aria-hidden="true"></div>
+          <svg id="breathLungs" class="breath-lungs" viewBox="0 0 260 230" role="img" aria-label="Hologram lungs expanding and relaxing with your breath">
+            <!-- trachea -->
+            <path class="lung-line lung-trachea" d="M122 8 v52 M138 8 v52 M122 20 h16 M122 32 h16 M122 44 h16" />
+            <!-- bronchi -->
+            <path class="lung-line lung-bronchi" d="M126 58 C112 70 100 80 88 92 M134 58 C148 70 160 80 172 92" />
+            <!-- left lung -->
+            <path class="lung-body" d="M104 62 C82 52 58 66 48 92 C38 118 36 154 46 182 C52 200 68 210 86 208 C102 206 110 196 111 180 L112 104 C112 84 110 68 104 62 Z" />
+            <!-- right lung -->
+            <path class="lung-body" d="M156 62 C178 52 202 66 212 92 C222 118 224 154 214 182 C208 200 192 210 174 208 C158 206 150 196 149 180 L148 104 C148 84 150 68 156 62 Z" />
+            <!-- inner bronchial trees -->
+            <path class="lung-line lung-tree" d="M88 92 C78 104 68 112 58 118 M88 92 C84 110 82 128 84 146 M88 92 C96 106 100 122 100 140 M72 132 C64 140 58 150 56 162 M84 146 C76 158 70 170 68 184 M100 140 C102 156 102 172 100 188" />
+            <path class="lung-line lung-tree" d="M172 92 C182 104 192 112 202 118 M172 92 C176 110 178 128 176 146 M172 92 C164 106 160 122 160 140 M188 132 C196 140 202 150 204 162 M176 146 C184 158 190 170 192 184 M160 140 C158 156 158 172 160 188" />
+            <!-- hologram scanlines -->
+            <path class="lung-scan" d="M44 104 H216 M40 128 H220 M40 152 H220 M46 176 H214" />
+          </svg>
           <p id="breathLabel" class="breath-label">Breathe in</p>
           <p id="breathCycle" class="breath-cycle"></p>
         </div>

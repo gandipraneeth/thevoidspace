@@ -340,15 +340,17 @@
     return Math.max(0, nowMs - startMs - hidden);
   }
 
-  // Black-hole release: the orbit spins faster and faster for 6.5s
-  // while gravity grabs letters one by one, then everything goes
-  // dark for a beat before a 0.9s blast of light.
-  const SPIN_MS = 6500;
+  // Black-hole release: the orbit spins faster and faster for
+  // 11.5s while gravity grabs letters one by one, the swallowed
+  // words are crushed into a dense core that implodes, then
+  // everything goes dark for a beat before the fission flash blast.
+  const SPIN_MS = 11500;
+  const CRUSH_MS = 1400;
   const DARK_MS = 650;
-  const BLAST_MS = 900;
-  // While typing, the words revolve calmly around the globe: one full
-  // revolution every 18 seconds.
-  const ORBIT_PERIOD_MS = 18000;
+  const BLAST_MS = 1100;
+  // While typing, the words revolve calmly around the globe: one
+  // full revolution every 8.5 seconds.
+  const ORBIT_PERIOD_MS = 8500;
   // Orbit rings for longer worries: each extra ring sits a little
   // further out, like matter at a wider orbit.
   const ORBIT_RING_SCALES = [1, 1.18, 1.36];
@@ -473,16 +475,16 @@
   /**
    * Release spin state at normalized progress p in [0,1].
    * rotation starts at exactly the idle revolution speed (no jerk when
-   * Enter is pressed) and accelerates to ~5.2 turns total — very,
-   * very fast by the end. radiusFactor is the orbit of the letters
-   * gravity has not grabbed yet: it only tightens a little, because
-   * letters are pulled in one by one (see capturePlan), not all at
-   * once.
+   * Enter is pressed) and accelerates to ~7.5 turns total over the
+   * 11.5s pull — very, very fast by the end. radiusFactor is the
+   * orbit of the letters gravity has not grabbed yet: it only
+   * tightens a little, because letters are pulled in one by one
+   * (see capturePlan), not all at once.
    */
   function releaseOrbitStateAt(p) {
     const x = Math.min(1, Math.max(0, p));
     const idleSlope = (Math.PI * 2 * SPIN_MS) / ORBIT_PERIOD_MS; // d(rotation)/dp at p=0
-    const totalRotation = Math.PI * 2 * 5.2;
+    const totalRotation = Math.PI * 2 * 7.5;
     const rotation = idleSlope * x + (totalRotation - idleSlope) * Math.pow(x, 2.6);
     return {
       rotation: rotation,
@@ -496,11 +498,11 @@
   /**
    * One-by-one gravity capture plan for `count` letters.
    * Returns [{ start, duration }] in normalized spin progress: starts
-   * are staggered across the sequence (first grab ~6% in, last ~76%)
-   * and assigned to letters in random order — no specific order, here
-   * and there — so gravity visibly picks letters off one after
-   * another instead of taking everything at once. Deterministic per
-   * seed so a release is stable and testable.
+   * are staggered across the long pull (first grab ~5% in, last
+   * ~82%) and assigned to letters in random order — no specific
+   * order, here and there — so gravity visibly picks letters off
+   * one after another instead of taking everything at once.
+   * Deterministic per seed so a release is stable and testable.
    */
   function capturePlan(count, seed) {
     const n = Math.max(0, Math.floor(count) || 0);
@@ -518,8 +520,8 @@
       // Slight jitter so grabs feel organic, not metronomic.
       const jitter = (rand() - 0.5) * (0.7 / Math.max(8, n));
       plan[order[rank]] = {
-        start: Math.min(0.78, Math.max(0.04, 0.06 + 0.70 * spread + jitter)),
-        duration: 0.15 + rand() * 0.09,
+        start: Math.min(0.84, Math.max(0.03, 0.05 + 0.77 * spread + jitter)),
+        duration: 0.11 + rand() * 0.05,
       };
     }
     return plan;
@@ -552,18 +554,45 @@
   }
 
   /**
-   * Release sequence phase at an elapsed time:
-   * spin (6.5s of accelerating orbit + one-by-one capture), then
-   * dark (all light dies for a beat), then blast (flash of light).
+   * Release sequence phase at an elapsed time: spin (11.5s of
+   * accelerating orbit + one-by-one capture), crush (the swallowed
+   * words compressed into an imploding core), dark (all light dies
+   * for a beat), then blast (fission flash of light).
    */
   function releaseSequenceAt(elapsedMs) {
     const t = Math.max(0, elapsedMs || 0);
     if (t < SPIN_MS) return { phase: 'spin', progress: t / SPIN_MS };
-    if (t < SPIN_MS + DARK_MS) return { phase: 'dark', progress: (t - SPIN_MS) / DARK_MS };
-    if (t < SPIN_MS + DARK_MS + BLAST_MS) {
-      return { phase: 'blast', progress: (t - SPIN_MS - DARK_MS) / BLAST_MS };
+    if (t < SPIN_MS + CRUSH_MS) {
+      return { phase: 'crush', progress: (t - SPIN_MS) / CRUSH_MS };
+    }
+    if (t < SPIN_MS + CRUSH_MS + DARK_MS) {
+      return { phase: 'dark', progress: (t - SPIN_MS - CRUSH_MS) / DARK_MS };
+    }
+    if (t < SPIN_MS + CRUSH_MS + DARK_MS + BLAST_MS) {
+      return { phase: 'blast', progress: (t - SPIN_MS - CRUSH_MS - DARK_MS) / BLAST_MS };
     }
     return { phase: 'done', progress: 1 };
+  }
+
+  /**
+   * Crush/fission core state at normalized progress q in [0,1].
+   * First the swallowed words implode: coreRadius collapses and
+   * brightness climbs as the letters are crushed together. Past
+   * ~55% the core fissions: streaks split outward (fission 0→1)
+   * while the core stays dense and bright, before darkness falls.
+   */
+  function crushStateAt(q) {
+    const x = Math.min(1, Math.max(0, q));
+    const implode = Math.min(1, x / 0.55);
+    const fission = Math.max(0, (x - 0.55) / 0.45);
+    return {
+      implode: implode,
+      fission: fission,
+      coreRadius: 1 - 0.78 * Math.pow(implode, 1.6),
+      brightness: 0.35 + 0.65 * Math.pow(x, 1.4),
+      glyphScale: 1 - 0.62 * implode + 0.18 * fission,
+      streakLength: Math.pow(fission, 1.5),
+    };
   }
 
   /** Circumference of an ellipse (Ramanujan approximation). */
@@ -691,6 +720,7 @@
     fitStageBlock: fitStageBlock,
     activeElapsedMs: activeElapsedMs,
     SPIN_MS: SPIN_MS,
+    CRUSH_MS: CRUSH_MS,
     DARK_MS: DARK_MS,
     BLAST_MS: BLAST_MS,
     ORBIT_PERIOD_MS: ORBIT_PERIOD_MS,
@@ -703,6 +733,7 @@
     capturePlan: capturePlan,
     captureStateAt: captureStateAt,
     releaseSequenceAt: releaseSequenceAt,
+    crushStateAt: crushStateAt,
     ellipseCircumference: ellipseCircumference,
     orbitPlan: orbitPlan,
     orbitStateAt: orbitStateAt,
