@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test The Void Space</title>
+<meta name="description" content="Closed testing signup for The Void Space — a one-minute stress-relief ritual. Your email is only visible to us. Never published, never shared.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #000; color: #f2f2f2;
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh; min-height: 100svh; display: flex; align-items: center; justify-content: center;
+    padding: 32px 20px;
+  }
+  .card { width: 100%; max-width: 420px; }
+  .hole { width: 150px; height: 150px; margin: 0 auto 8px; position: relative; }
+  .hole .sphere {
+    position: absolute; inset: 22px; border-radius: 50%; background: #000;
+    box-shadow: 0 0 0 1.5px rgba(232,201,138,.85), 0 0 34px 6px rgba(212,175,55,.28), inset 0 0 24px rgba(212,175,55,.18);
+  }
+  .hole .disc {
+    position: absolute; left: -34px; right: -34px; top: 50%; height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(232,201,138,.95) 22%, rgba(255,240,205,1) 50%, rgba(232,201,138,.95) 78%, transparent);
+    transform: translateY(-50%) rotate(-4deg);
+    box-shadow: 0 0 12px rgba(212,175,55,.55);
+  }
+  .eyebrow { text-align: center; font-size: 11px; letter-spacing: .32em; text-transform: uppercase; color: #9a9a9a; margin-bottom: 14px; }
+  h1 { text-align: center; font-size: 32px; font-weight: 650; letter-spacing: -.01em; }
+  .ritual { text-align: center; color: #b8b8b8; font-size: 15px; line-height: 1.55; margin: 14px auto 34px; max-width: 340px; }
+  label { display: block; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #9a9a9a; margin: 20px 0 8px; }
+  label .opt { text-transform: none; letter-spacing: 0; color: #6f6f6f; }
+  input {
+    width: 100%; background: #0d0d0d; border: 1px solid #2a2a2a; border-radius: 12px;
+    color: #f2f2f2; font-size: 16px; padding: 15px 16px; outline: none; min-height: 52px;
+  }
+  input::placeholder { color: #5c5c5c; }
+  input:focus { border-color: rgba(212,175,55,.75); }
+  input[aria-invalid="true"] { border-color: #b3543f; }
+  .hint { color: #6f6f6f; font-size: 13px; margin-top: 8px; line-height: 1.45; }
+  .field-error { color: #e08a76; font-size: 13px; margin-top: 8px; display: none; }
+  .field-error.show { display: block; }
+  button {
+    width: 100%; margin-top: 30px; background: #f2f2f2; color: #000; border: 0;
+    border-radius: 999px; font-size: 16px; font-weight: 650; padding: 16px; cursor: pointer; min-height: 54px;
+  }
+  button:disabled { opacity: .55; cursor: default; }
+  .privacy { text-align: center; color: #8a8a8a; font-size: 13px; line-height: 1.5; margin-top: 22px; }
+  .credit { text-align: center; color: #5c5c5c; font-size: 12px; margin-top: 40px; letter-spacing: .06em; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .status { display: none; text-align: center; margin-top: 30px; padding: 22px 18px; border: 1px solid #2a2a2a; border-radius: 16px; background: #0d0d0d; }
+  .status.show { display: block; }
+  .status p { color: #d8d8d8; font-size: 15px; line-height: 1.6; }
+  .status .gold { color: #d4af37; }
+  .status a { color: #e8c98a; }
+  @media (max-width: 360px) {
+    h1 { font-size: 28px; }
+    .hole { width: 128px; height: 128px; }
+    body { padding: 24px 16px; }
+  }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="hole" aria-hidden="true"><div class="sphere"></div><div class="disc"></div></div>
+    <p class="eyebrow">Closed Testing</p>
+    <h1>Test The Void Space</h1>
+    <p class="ritual">Type a worry, watch it revolve around a black hole, gravity pulls it in letter by letter — then breathe.</p>
+
+    <form id="signup" novalidate>
+      <label for="name">Name</label>
+      <input id="name" name="name" type="text" placeholder="Your name" autocomplete="name" required>
+      <p class="field-error" id="name-error">Please enter your name.</p>
+
+      <label for="gmail">Gmail</label>
+      <input id="gmail" name="gmail" type="email" placeholder="you@gmail.com" autocomplete="email" inputmode="email" required>
+      <p class="hint">The Gmail on your Android phone. We add this as a tester.</p>
+      <p class="field-error" id="gmail-error">Please enter a valid email address.</p>
+
+      <label for="phone">Phone model <span class="opt">(optional)</span></label>
+      <input id="phone" name="phone" type="text" placeholder="e.g. Galaxy S26 Ultra" autocomplete="off">
+
+      <div class="hp" aria-hidden="true">
+        <label for="website">Website</label>
+        <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+
+      <button type="submit" id="submit">Request tester access</button>
+    </form>
+
+    <div class="status" id="success" role="status">
+      <p><span class="gold">Thank you.</span> We will add you as a tester and email you the link: click the link and become a tester.</p>
+    </div>
+    <div class="status" id="failure" role="alert">
+      <p>Something went wrong sending your signup. Please try again, or use the
+      <a href="https://docs.google.com/forms/d/e/1FAIpQLScsPTNYsySNgMe4ax9xVhy03oIFhZZgR6CCbvRunadthm9XWA/viewform">backup signup form</a>.</p>
+    </div>
+
+    <p class="privacy">Your email is only visible to us. Never published, never shared.</p>
+    <p class="credit">Built by Praneeth Gandi</p>
+  </main>
+
+<script>
+(function () {
+  var FORM_ACTION = "https://docs.google.com/forms/d/e/1FAIpQLScsPTNYsySNgMe4ax9xVhy03oIFhZZgR6CCbvRunadthm9XWA/formResponse";
+  var ENTRY = { name: "entry.1770590033", gmail: "entry.1472681301", phone: "entry.476792959" };
+
+  var form = document.getElementById("signup");
+  var button = document.getElementById("submit");
+  var success = document.getElementById("success");
+  var failure = document.getElementById("failure");
+
+  function fieldError(id, input, show) {
+    document.getElementById(id).classList.toggle("show", show);
+    input.setAttribute("aria-invalid", show ? "true" : "false");
+    return !show;
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    success.classList.remove("show");
+    failure.classList.remove("show");
+
+    var name = document.getElementById("name");
+    var gmail = document.getElementById("gmail");
+    var phone = document.getElementById("phone");
+    var honeypot = document.getElementById("website");
+
+    if (honeypot.value) { // bot trap: pretend success, send nothing
+      form.style.display = "none";
+      success.classList.add("show");
+      return;
+    }
+
+    var okName = fieldError("name-error", name, name.value.trim().length === 0);
+    var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(gmail.value.trim());
+    var okGmail = fieldError("gmail-error", gmail, !emailOk);
+    if (!okName || !okGmail) {
+      (okName ? gmail : name).focus();
+      return;
+    }
+
+    var body = new URLSearchParams();
+    body.set(ENTRY.name, name.value.trim());
+    body.set(ENTRY.gmail, gmail.value.trim());
+    if (phone.value.trim()) body.set(ENTRY.phone, phone.value.trim());
+
+    button.disabled = true;
+    button.textContent = "Sending…";
+
+    fetch(FORM_ACTION, { method: "POST", mode: "no-cors", body: body })
+      .then(function () {
+        form.style.display = "none";
+        success.classList.add("show");
+      })
+      .catch(function () {
+        failure.classList.add("show");
+        button.disabled = false;
+        button.textContent = "Request tester access";
+      });
+  });
+})();
+</script>
+</body>
+</html>
