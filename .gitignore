@@ -1,0 +1,12 @@
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Local tooling (project itself has no dependencies)
+node_modules/
+
+# Local compatibility-check artifacts (screenshots/audits) — not part of the app
+compat/

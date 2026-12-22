@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="The Void Space — a minimalist stress-relief space. Type a worry, watch it dissolve, and breathe. Nothing leaves your browser." />
+  <meta name="theme-color" content="#050816" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Void Space" />
+  <title>The Void Space — let it go</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="voidCanvas" aria-hidden="true"></canvas>
+
+  <header class="site-header">
+    <div class="brand" aria-label="The Void Space">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>The Void Space</span>
+    </div>
+    <div class="header-actions">
+      <button id="installBtn" class="ghost-btn" type="button" hidden title="Install The Void Space on this device">
+        <span aria-hidden="true">⬇</span>
+        <span>Install app</span>
+      </button>
+      <button id="soundToggle" class="ghost-btn" type="button" aria-pressed="false" title="Toggle soft tones">
+        <span id="soundIcon" aria-hidden="true">🔇</span>
+        <span id="soundLabel">Sound off</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="card" aria-labelledby="promptText">
+      <p class="eyebrow">A quiet place to set things down</p>
+      <h1 id="promptText">What's on your mind?</h1>
+
+      <div id="stageArea" class="stage-area">
+        <p id="stageText" class="stage-text" aria-hidden="true"></p>
+        <div id="breathWrap" class="breath-wrap" hidden>
+          <div id="breathCircle" class="breath-circle" aria-hidden="true"></div>
+          <p id="breathLabel" class="breath-label">Breathe in</p>
+          <p id="breathCycle" class="breath-cycle"></p>
+        </div>
+      </div>
+
+      <form id="worryForm" autocomplete="off">
+        <label class="sr-only" for="worryInput">Type a worry to release</label>
+        <input id="worryInput" type="text" maxlength="280" placeholder="Type it here, just for you…" aria-describedby="inputHint" enterkeyhint="go" autocomplete="off" />
+        <button id="releaseBtn" class="release-btn" type="submit">Release it</button>
+      </form>
+      <p id="inputHint" class="hint">Press <kbd>Enter</kbd> to release. It dissolves here — it is never sent anywhere.</p>
+
+      <p id="closingLine" class="closing" role="status"></p>
+      <p id="status" class="sr-only" aria-live="polite"></p>
+
+      <div class="stats" aria-label="Your releases">
+        <div class="stat">
+          <span id="releaseCount" class="stat-num">0</span>
+          <span class="stat-label">worries released</span>
+        </div>
+        <div class="stat">
+          <span id="todayCount" class="stat-num">0</span>
+          <span class="stat-label">today</span>
+        </div>
+      </div>
+      <p id="releaseMessage" class="release-message"></p>
+      <p id="iosInstallHint" class="ios-hint" hidden>To install on iPhone or iPad: tap the <strong>Share</strong> button in Safari, then choose <strong>Add to Home Screen</strong>.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>No accounts. No tracking. Nothing you type leaves this browser — the void keeps no copies. <a class="footer-link" href="privacy.html">Privacy</a></p>
+  </footer>
+
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
