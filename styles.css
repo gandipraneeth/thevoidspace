@@ -1,41 +1,29 @@
+/* The Void Space — black, white, grey. Nothing else. */
 :root {
-  --bg-0: #050816;
-  --bg-1: #0b1026;
-  --bg-2: #171236;
-  --ink: #eef1ff;
-  --muted: #aeb8e2;
-  --faint: #9aa5cf;
-  --accent: #818cf8;
-  --accent-2: #22d3ee;
-  --accent-3: #e879f9;
-  --card: rgba(19, 26, 62, 0.58);
-  --border: rgba(129, 140, 248, 0.28);
-  --radius: 22px;
+  color-scheme: dark;
+  --bg: #000000;
+  --ink: #f5f5f5;
+  --muted: #a3a3a3;
+  --faint: #737373;
+  --line: #262626;
+  --line-strong: #404040;
 }
 
 * { box-sizing: border-box; }
 
 html {
   height: 100%;
-  /* Stop iOS Safari inflating text in landscape. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
-html, body {
-  overflow-x: hidden;
-  overflow-x: clip;
-}
+html, body { overflow-x: hidden; overflow-x: clip; }
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
   color: var(--ink);
-  background:
-    radial-gradient(1100px 600px at 18% -10%, rgba(99, 102, 241, 0.35), transparent 60%),
-    radial-gradient(900px 700px at 105% 110%, rgba(34, 211, 238, 0.16), transparent 55%),
-    linear-gradient(160deg, var(--bg-0), var(--bg-1) 45%, var(--bg-2));
-  /* vh first for older browsers, then small/dynamic viewport units. */
+  background: var(--bg);
   min-height: 100vh;
   min-height: 100svh;
   min-height: 100dvh;
@@ -61,10 +49,9 @@ body {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 12px;
-  /* Keep clear of notches / Dynamic Island (viewport-fit=cover). */
-  padding-top: calc(18px + env(safe-area-inset-top, 0px));
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
   padding-right: calc(clamp(16px, 4vw, 40px) + env(safe-area-inset-right, 0px));
-  padding-bottom: 18px;
+  padding-bottom: 8px;
   padding-left: calc(clamp(16px, 4vw, 40px) + env(safe-area-inset-left, 0px));
 }
 
@@ -73,222 +60,216 @@ body {
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
+/* A small black hole: black disc, thin grey ring. */
 .brand-mark {
-  width: 16px; height: 16px; border-radius: 50%;
-  background: radial-gradient(circle, #e0e7ff 0 28%, #818cf8 55%, rgba(49, 46, 129, 0) 78%);
-  box-shadow: 0 0 18px rgba(129, 140, 248, 0.65);
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #000;
+  border: 1.5px solid #d4d4d4;
+  box-shadow: 0 0 0 3px rgba(255,255,255,0.08), 0 0 14px rgba(255,255,255,0.25);
+  flex: none;
 }
+
+.header-actions { display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 
 .ghost-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-width: 44px;
   min-height: 44px;
-  background: rgba(19, 26, 62, 0.55);
-  color: var(--ink);
-  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
   border-radius: 999px;
   padding: 10px 16px;
-  font: inherit; font-size: 0.9rem;
+  font: inherit; font-size: 0.88rem;
   cursor: pointer;
   touch-action: manipulation;
 }
-.ghost-btn:hover { border-color: rgba(129, 140, 248, 0.6); }
+.ghost-btn:hover { border-color: var(--line-strong); color: var(--ink); }
+.ghost-btn[hidden] { display: none; }
+.ghost-btn .sound-waves { opacity: 0.25; }
+.ghost-btn[aria-pressed="true"] .sound-waves { opacity: 1; }
 
-/* Visible keyboard focus on every interactive element. */
 .ghost-btn:focus-visible, .release-btn:focus-visible, #worryInput:focus-visible,
 .footer-link:focus-visible, .brand-link:focus-visible, .legal-card a:focus-visible {
-  outline: 2px solid var(--accent-2);
+  outline: 2px solid #ffffff;
   outline-offset: 2px;
 }
 
 .stage {
   flex: 1;
   display: grid;
-  padding-top: 10px;
+  padding-top: 6px;
   padding-right: calc(16px + env(safe-area-inset-right, 0px));
-  padding-bottom: 26px;
+  padding-bottom: 20px;
   padding-left: calc(16px + env(safe-area-inset-left, 0px));
 }
 
 .card {
-  /* margin:auto centers the card yet lets the stage grow (instead of
-     clipping the card top) when the card is taller than the viewport. */
   margin: auto;
   width: min(680px, 100%);
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: clamp(22px, 4.5vw, 40px);
+  padding: clamp(10px, 3vw, 28px);
   text-align: center;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 24px 70px rgba(2, 6, 23, 0.55);
-}
-
-/* Solid fallback where backdrop blur is unavailable. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .card { background: rgba(19, 26, 62, 0.94); }
 }
 
 .eyebrow {
-  margin: 0 0 8px;
-  color: var(--accent);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.22em;
+  margin: 0 0 10px;
+  color: var(--faint);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
 }
 
 h1 {
-  margin: 0 0 6px;
-  font-size: clamp(1.7rem, 5vw, 2.5rem);
+  margin: 0 0 4px;
+  font-size: clamp(1.55rem, 5vw, 2.3rem);
   line-height: 1.15;
-  font-weight: 800;
+  font-weight: 300;
+  letter-spacing: 0.01em;
+  color: #ffffff;
 }
 
+/* The black hole stage. The hole itself is drawn on the canvas
+   behind this area, centered on it. */
 .stage-area {
   position: relative;
-  min-height: 210px;
+  min-height: 340px;
   display: grid;
   place-items: center;
-  margin: 10px 0 4px;
+  margin: 6px 0 2px;
 }
 
+/* Your exact words, live, large and white in the void. */
 .stage-text {
   margin: 0;
   max-width: 92%;
-  font-size: clamp(1.15rem, 3.4vw, 1.6rem);
+  font-size: clamp(1.4rem, 5vw, 2.2rem);
   font-weight: 600;
-  /* The fitted block renders with explicit line breaks at this exact
-     line height; the particle sampling uses the same values, so the
-     text and its particles occupy the same block. */
   line-height: 1.25;
   white-space: pre-line;
-  color: #dbe2ff;
+  color: #ffffff;
+  text-shadow: 0 0 18px rgba(255,255,255,0.35), 0 2px 10px rgba(0,0,0,0.9);
   overflow-wrap: anywhere;
   transition: opacity 0.4s ease;
 }
 .stage-text.fading { opacity: 0; }
 
-.breath-wrap { display: grid; place-items: center; gap: 10px; }
+.breath-wrap { display: grid; place-items: center; gap: 14px; }
 .breath-wrap[hidden] { display: none; }
 
 .breath-circle {
-  width: 118px; height: 118px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(224, 231, 255, 0.95) 0 16%, rgba(129, 140, 248, 0.55) 42%, rgba(49, 46, 129, 0.08) 72%);
-  box-shadow: 0 0 46px rgba(129, 140, 248, 0.45), inset 0 0 30px rgba(34, 211, 238, 0.18);
+  width: 104px; height: 104px; border-radius: 50%;
+  background: transparent;
+  border: 1.5px solid rgba(255,255,255,0.55);
+  box-shadow: 0 0 0 6px rgba(255,255,255,0.04), 0 0 44px rgba(255,255,255,0.12);
   transform: scale(1);
   will-change: transform;
 }
 
-.breath-label { margin: 0; font-size: 1.25rem; font-weight: 700; }
-.breath-cycle { margin: 0; color: var(--muted); font-size: 0.9rem; min-height: 1.2em; }
+.breath-label { margin: 30px 0 0; text-shadow: 0 2px 10px #000; font-size: 1.2rem; font-weight: 300; letter-spacing: 0.08em; }
+.breath-cycle { margin: 0; color: var(--muted); font-size: 0.88rem; min-height: 1.2em; }
 
 #worryForm {
   display: flex;
   gap: 10px;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 #worryInput {
   flex: 1;
   min-width: 0;
-  min-height: 48px;
-  background: rgba(5, 8, 22, 0.55);
-  border: 1px solid var(--border);
-  border-radius: 14px;
+  min-height: 52px;
+  background: #0a0a0a;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
   color: var(--ink);
   font: inherit;
-  /* >=16px stops iOS Safari auto-zooming on focus. */
   font-size: max(16px, 1rem);
-  padding: 13px 16px;
+  padding: 13px 22px;
+  text-align: center;
 }
 #worryInput::placeholder { color: var(--faint); }
-#worryInput:disabled { opacity: 0.55; }
+#worryInput:disabled { opacity: 0.5; }
 
 .release-btn {
   border: 0;
-  border-radius: 14px;
-  min-height: 48px;
-  padding: 13px 20px;
+  border-radius: 999px;
+  min-height: 52px;
+  padding: 13px 28px;
   font: inherit;
   font-weight: 700;
-  color: #0b1026;
-  background: linear-gradient(90deg, var(--accent-2), var(--accent), var(--accent-3));
+  color: #000000;
+  background: #ffffff;
   cursor: pointer;
   white-space: nowrap;
   touch-action: manipulation;
 }
-.release-btn:hover { filter: brightness(1.07); }
-.release-btn:disabled { opacity: 0.55; cursor: default; filter: none; }
+.release-btn:hover { background: #e5e5e5; }
+.release-btn:disabled { opacity: 0.45; cursor: default; }
 
-.hint { color: var(--faint); font-size: 0.86rem; margin: 10px 0 0; }
+.hint { color: var(--faint); font-size: 0.86rem; margin: 12px 0 0; }
 .hint kbd {
-  background: rgba(129, 140, 248, 0.16);
-  border: 1px solid var(--border);
+  background: #171717;
+  border: 1px solid var(--line-strong);
   border-bottom-width: 2px;
   border-radius: 6px;
   padding: 1px 6px;
   font-family: inherit;
   font-size: 0.8em;
+  color: var(--muted);
 }
 
 .closing {
   min-height: 1.5em;
-  margin: 16px 0 0;
+  margin: 18px 0 0;
   font-size: 1.05rem;
   font-style: italic;
-  color: #c7d2fe;
+  font-weight: 300;
+  color: #e5e5e5;
 }
 
 .stats {
   display: flex;
   justify-content: center;
-  gap: clamp(24px, 8vw, 64px);
+  gap: clamp(28px, 8vw, 64px);
   margin-top: 20px;
   padding-top: 18px;
-  border-top: 1px solid rgba(129, 140, 248, 0.16);
+  border-top: 1px solid var(--line);
 }
 .stat { display: grid; gap: 2px; }
 .stat-num {
-  font-size: 1.7rem; font-weight: 800;
-  /* Solid color first; gradient text only where background-clip is supported,
-     otherwise transparent text would be invisible. */
-  color: var(--accent-2);
+  font-size: 1.6rem; font-weight: 300; color: #ffffff;
+  font-variant-numeric: tabular-nums;
 }
-@supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  .stat-num {
-    background: linear-gradient(90deg, var(--accent-2), var(--accent));
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
+.stat-label {
+  color: var(--faint); font-size: 0.72rem;
+  letter-spacing: 0.18em; text-transform: uppercase;
 }
-.stat-label { color: var(--muted); font-size: 0.82rem; letter-spacing: 0.04em; }
 .release-message { color: var(--muted); font-size: 0.92rem; margin: 10px 0 0; min-height: 1.3em; }
 
 .site-footer {
-  padding-top: 14px;
+  padding-top: 12px;
   padding-right: calc(20px + env(safe-area-inset-right, 0px));
-  /* Clear the iOS home indicator in standalone mode. */
-  padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   padding-left: calc(20px + env(safe-area-inset-left, 0px));
   text-align: center;
   color: var(--faint);
-  font-size: 0.88rem;
+  font-size: 0.86rem;
 }
-.site-footer p { margin: 0; }
-
-.header-actions { display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.ghost-btn[hidden] { display: none; }
+.site-footer p { margin: 4px 0; }
+.credit { letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.7rem; }
 
 .footer-link {
   color: var(--muted);
   text-decoration: underline;
   text-underline-offset: 3px;
-  /* Enlarged hit area without changing the visual layout. */
   display: inline-block;
   padding: 14px 6px;
   margin: -14px -2px;
@@ -308,10 +289,10 @@ h1 {
 
 .legal-card { text-align: left; max-width: 680px; }
 .legal-card h1 { font-size: clamp(1.5rem, 4.5vw, 2rem); }
-.legal-card h2 { font-size: 1.08rem; margin: 22px 0 6px; color: #c7d2fe; }
-.legal-card p, .legal-card li { color: #d6dcf7; line-height: 1.6; }
+.legal-card h2 { font-size: 1.05rem; margin: 22px 0 6px; color: #ffffff; font-weight: 600; }
+.legal-card p, .legal-card li { color: #d4d4d4; line-height: 1.65; }
 .legal-card ul { margin: 6px 0; padding-left: 20px; }
-.legal-card a { color: var(--accent-2); overflow-wrap: anywhere; }
+.legal-card a { color: #ffffff; overflow-wrap: anywhere; }
 .legal-updated { color: var(--faint); font-size: 0.88rem; margin: 0 0 10px; }
 .legal-back { margin-top: 26px; }
 .legal-back a {
@@ -330,30 +311,27 @@ h1 {
 @media (max-width: 520px) {
   #worryForm { flex-direction: column; }
   .release-btn { width: 100%; }
-  .stage-area { min-height: 180px; }
+  .stage-area { min-height: 310px; }
 }
 
-/* Very small phones (e.g. 320px and foldables). */
 @media (max-width: 360px) {
-  .eyebrow { font-size: 0.75rem; letter-spacing: 0.16em; }
-  .brand { font-size: 0.95rem; }
-  .ghost-btn { font-size: 0.85rem; padding: 10px 12px; }
-  .card { padding: 20px 16px; }
-  .stats { gap: 20px; }
+  .eyebrow { font-size: 0.66rem; letter-spacing: 0.2em; }
+  .brand { font-size: 0.72rem; letter-spacing: 0.2em; }
+  .ghost-btn { font-size: 0.84rem; padding: 10px 12px; }
+  .card { padding: 8px 4px; }
+  .stats { gap: 22px; }
+  .stage-area { min-height: 280px; }
 }
 
-/* Short screens: landscape phones and small-height windows. */
 @media (max-height: 500px) {
   .site-header {
-    padding-top: calc(10px + env(safe-area-inset-top, 0px));
-    padding-bottom: 6px;
+    padding-top: calc(8px + env(safe-area-inset-top, 0px));
+    padding-bottom: 2px;
   }
-  .stage { padding-top: 4px; padding-bottom: 14px; }
-  .card { padding: 18px clamp(16px, 4.5vw, 32px); }
-  h1 { font-size: clamp(1.4rem, 4vw, 2rem); }
-  .stage-area { min-height: 118px; margin: 6px 0 2px; }
+  .stage { padding-top: 2px; padding-bottom: 12px; }
+  h1 { font-size: clamp(1.3rem, 4vw, 1.8rem); }
+  .stage-area { min-height: 190px; margin: 2px 0; }
   .breath-circle { width: 84px; height: 84px; }
-  .breath-label { font-size: 1.1rem; }
   .stats { margin-top: 12px; padding-top: 12px; }
   .closing { margin-top: 10px; }
   .site-footer { padding-top: 8px; }
@@ -361,15 +339,13 @@ h1 {
 
 @media (prefers-reduced-motion: reduce) {
   .stage-text { transition: opacity 0.9s ease; }
-  .release-btn:hover { filter: none; }
   .breath-circle { will-change: auto; }
 }
 
-/* Windows High Contrast / forced-colors mode. */
 @media (forced-colors: active) {
   #voidCanvas { display: none; }
-  .card { background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
-  .stat-num { background: none; color: CanvasText; }
+  .stat-num { color: CanvasText; }
   .release-btn { border: 1px solid ButtonText; }
-  .brand-mark { background: CanvasText; box-shadow: none; }
+  .brand-mark { background: Canvas; border-color: CanvasText; box-shadow: none; }
+  .breath-circle { border-color: CanvasText; box-shadow: none; }
 }

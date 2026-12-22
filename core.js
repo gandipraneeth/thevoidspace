@@ -340,6 +340,297 @@
     return Math.max(0, nowMs - startMs - hidden);
   }
 
+  // Black-hole release: the orbit spins faster and faster for 6.5s
+  // while gravity grabs letters one by one, then everything goes
+  // dark for a beat before a 0.9s blast of light.
+  const SPIN_MS = 6500;
+  const DARK_MS = 650;
+  const BLAST_MS = 900;
+  // While typing, the words revolve calmly around the globe: one full
+  // revolution every 18 seconds.
+  const ORBIT_PERIOD_MS = 18000;
+  // Orbit rings for longer worries: each extra ring sits a little
+  // further out, like matter at a wider orbit.
+  const ORBIT_RING_SCALES = [1, 1.18, 1.36];
+
+  /** Idle revolution phase (radians) after elapsedMs of calm orbiting. */
+  function idleOrbitPhase(elapsedMs) {
+    if (!Number.isFinite(elapsedMs) || elapsedMs <= 0) return 0;
+    return (elapsedMs / ORBIT_PERIOD_MS) * Math.PI * 2;
+  }
+
+  /**
+   * Point on the globe orbit at phase phi.
+   * phi = 0 is front-center (nearest the viewer, bottom of the disc);
+   * phi = PI is back-center, hidden behind the sphere. x/y are offsets
+   * from the hole center for an orbit ellipse of radii rx/ry.
+   * depth in [-1, 1]: +1 front, -1 back. scale/alpha give the depth
+   * cueing (front letters larger and brighter); behind tells the
+   * renderer to draw before the sphere so it occludes them.
+   * rotation orients the letter with its top toward the hole center,
+   * so front-arc letters read upright.
+   */
+  function globeOrbitPoint(phi, rx, ry) {
+    const x = rx * Math.sin(phi);
+    const y = ry * Math.cos(phi);
+    const depth = Math.cos(phi);
+    const frontness = (depth + 1) / 2;
+    return {
+      x: x,
+      y: y,
+      depth: depth,
+      behind: depth < 0,
+      scale: 0.78 + 0.32 * frontness,
+      alpha: 0.42 + 0.58 * frontness,
+      rotation: Math.atan2(-x, y),
+    };
+  }
+
+  /**
+   * Phase phi whose arc length along the orbit ellipse (from
+   * front-center, phi = 0) equals `arc` pixels. The words travel a
+   * flat disc-plane ellipse, where equal phase steps bunch letters
+   * together at the side limbs; spacing letters by true arc length
+   * keeps them evenly spread all the way around, so the phrase
+   * itself forms a clean orbit line. Signed: negative arc mirrors.
+   */
+  function orbitPhiForArc(arc, rx, ry) {
+    if (!Number.isFinite(arc) || arc === 0 || !(rx > 0) || !(ry > 0)) return 0;
+    const sign = arc < 0 ? -1 : 1;
+    const target = Math.abs(arc);
+    const speed = function (phi) {
+      const dx = rx * Math.cos(phi);
+      const dy = ry * Math.sin(phi);
+      return Math.sqrt(dx * dx + dy * dy);
+    };
+    // Arc length 0..phi by Simpson integration (speed is smooth).
+    const arcTo = function (phi) {
+      const steps = 24;
+      const h = phi / steps;
+      let sum = speed(0) + speed(phi);
+      for (let i = 1; i < steps; i++) {
+        sum += speed(i * h) * (i % 2 ? 4 : 2);
+      }
+      return (sum * h) / 3;
+    };
+    // Bisection: arcTo is monotonic in phi.
+    let lo = 0;
+    let hi = Math.PI * 2;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      if (arcTo(mid) < target) lo = mid; else hi = mid;
+    }
+    return sign * ((lo + hi) / 2);
+  }
+
+  /**
+   * Remaining segments of the gold orbit line after typed letters
+   * replace their own small pieces of it. `gaps` are [start, end]
+   * canvas-ellipse angles (radians, any range — they wrap); the
+   * result is the parts of [rangeStart, rangeEnd] (a half of the
+   * disc, within [0, 2π]) NOT covered by a letter. A four-letter
+   * word therefore interrupts only its own wording space: the rest
+   * of the gold line stays, and the gaps revolve with the letters.
+   */
+  function orbitLineSegments(gaps, rangeStart, rangeEnd) {
+    const TAU = Math.PI * 2;
+    if (!Number.isFinite(rangeStart) || !Number.isFinite(rangeEnd)
+      || rangeEnd <= rangeStart) return [];
+    const pieces = [];
+    for (const gap of gaps || []) {
+      if (!gap || !Number.isFinite(gap[0]) || !Number.isFinite(gap[1])) continue;
+      const width = gap[1] - gap[0];
+      if (width <= 0) continue;
+      if (width >= TAU) return [];
+      const start = ((gap[0] % TAU) + TAU) % TAU;
+      const end = start + width;
+      pieces.push([start, Math.min(end, TAU)]);
+      if (end > TAU) pieces.push([0, end - TAU]);
+    }
+    pieces.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    const merged = [];
+    for (const piece of pieces) {
+      const last = merged[merged.length - 1];
+      if (last && piece[0] <= last[1] + 1e-9) {
+        if (piece[1] > last[1]) last[1] = piece[1];
+      } else {
+        merged.push([piece[0], piece[1]]);
+      }
+    }
+    const segments = [];
+    let cursor = rangeStart;
+    for (const gap of merged) {
+      if (gap[1] <= cursor) continue;
+      if (gap[0] >= rangeEnd) break;
+      if (gap[0] > cursor) segments.push([cursor, Math.min(gap[0], rangeEnd)]);
+      cursor = Math.max(cursor, gap[1]);
+      if (cursor >= rangeEnd) break;
+    }
+    if (cursor < rangeEnd) segments.push([cursor, rangeEnd]);
+    return segments.filter(function (s) { return s[1] - s[0] > 1e-4; });
+  }
+
+  /**
+   * Release spin state at normalized progress p in [0,1].
+   * rotation starts at exactly the idle revolution speed (no jerk when
+   * Enter is pressed) and accelerates to ~5.2 turns total — very,
+   * very fast by the end. radiusFactor is the orbit of the letters
+   * gravity has not grabbed yet: it only tightens a little, because
+   * letters are pulled in one by one (see capturePlan), not all at
+   * once.
+   */
+  function releaseOrbitStateAt(p) {
+    const x = Math.min(1, Math.max(0, p));
+    const idleSlope = (Math.PI * 2 * SPIN_MS) / ORBIT_PERIOD_MS; // d(rotation)/dp at p=0
+    const totalRotation = Math.PI * 2 * 5.2;
+    const rotation = idleSlope * x + (totalRotation - idleSlope) * Math.pow(x, 2.6);
+    return {
+      rotation: rotation,
+      radiusFactor: 1 - 0.16 * Math.pow(x, 2),
+      alpha: 1,
+      stretch: 1 + 0.5 * Math.pow(x, 3),
+      sizeFactor: 1 - 0.12 * x * x,
+    };
+  }
+
+  /**
+   * One-by-one gravity capture plan for `count` letters.
+   * Returns [{ start, duration }] in normalized spin progress: starts
+   * are staggered across the sequence (first grab ~6% in, last ~76%)
+   * and assigned to letters in random order — no specific order, here
+   * and there — so gravity visibly picks letters off one after
+   * another instead of taking everything at once. Deterministic per
+   * seed so a release is stable and testable.
+   */
+  function capturePlan(count, seed) {
+    const n = Math.max(0, Math.floor(count) || 0);
+    if (n === 0) return [];
+    const rand = mulberry32(seed == null ? 1 : seed);
+    const order = [];
+    for (let i = 0; i < n; i++) order.push(i);
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      const tmp = order[i]; order[i] = order[j]; order[j] = tmp;
+    }
+    const plan = new Array(n);
+    for (let rank = 0; rank < n; rank++) {
+      const spread = n === 1 ? 0.4 : rank / (n - 1);
+      // Slight jitter so grabs feel organic, not metronomic.
+      const jitter = (rand() - 0.5) * (0.7 / Math.max(8, n));
+      plan[order[rank]] = {
+        start: Math.min(0.78, Math.max(0.04, 0.06 + 0.70 * spread + jitter)),
+        duration: 0.15 + rand() * 0.09,
+      };
+    }
+    return plan;
+  }
+
+  /**
+   * A single letter's capture state at spin progress p.
+   * Before its start it simply orbits (pull 0). Once grabbed it
+   * resists for a moment — barely moving, stretching toward the
+   * center — then gravity wins and it is dragged in faster and
+   * faster. pull: 0 = in orbit, 1 = swallowed. swallowed letters
+   * are gone (alpha 0).
+   */
+  function captureStateAt(p, capture) {
+    if (!capture) return { pull: 0, stretch: 1, alpha: 1, swallowed: false };
+    const q = Math.min(1, Math.max(0, (p - capture.start) / capture.duration));
+    if (q <= 0) return { pull: 0, stretch: 1, alpha: 1, swallowed: false };
+    if (q >= 1) return { pull: 1, stretch: 2.6, alpha: 0, swallowed: true };
+    let pull;
+    if (q < 0.28) {
+      // Sticking/resisting: gravity tugs, the letter holds on.
+      pull = 0.05 * Math.pow(q / 0.28, 2);
+    } else {
+      const r = (q - 0.28) / 0.72;
+      pull = 0.05 + 0.95 * Math.pow(r, 1.9);
+    }
+    const stretch = 1 + 1.6 * Math.sin(Math.PI * Math.min(1, q * 1.08));
+    const alpha = q < 0.78 ? 1 : Math.max(0, 1 - (q - 0.78) / 0.22);
+    return { pull: pull, stretch: stretch, alpha: alpha, swallowed: false };
+  }
+
+  /**
+   * Release sequence phase at an elapsed time:
+   * spin (6.5s of accelerating orbit + one-by-one capture), then
+   * dark (all light dies for a beat), then blast (flash of light).
+   */
+  function releaseSequenceAt(elapsedMs) {
+    const t = Math.max(0, elapsedMs || 0);
+    if (t < SPIN_MS) return { phase: 'spin', progress: t / SPIN_MS };
+    if (t < SPIN_MS + DARK_MS) return { phase: 'dark', progress: (t - SPIN_MS) / DARK_MS };
+    if (t < SPIN_MS + DARK_MS + BLAST_MS) {
+      return { phase: 'blast', progress: (t - SPIN_MS - DARK_MS) / BLAST_MS };
+    }
+    return { phase: 'done', progress: 1 };
+  }
+
+  /** Circumference of an ellipse (Ramanujan approximation). */
+  function ellipseCircumference(rx, ry) {
+    if (!(rx > 0) || !(ry > 0)) return 0;
+    const a = rx;
+    const b = ry;
+    return Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+  }
+
+  /**
+   * Plan how a worry sits on the gold orbit line: ONE ring, exactly
+   * on the disc-line ellipse, using its full arc — across the front
+   * of the sphere and around behind it. Long worries shrink (in
+   * half-pixel steps) until the whole sentence fits that single
+   * ellipse, so letters never spill past the stage edges and never
+   * stack onto a second line inside the hole; as the phrase
+   * revolves, every part of it takes its turn reading across the
+   * front. measureAt(str, size) returns width. baseRx/baseRy are
+   * the disc-line ellipse radii in px (baseRy defaults to the disc
+   * line's flat ratio). Returns
+   * { size, capacity, rings: [{ scale, rx, text, width }] } with
+   * exactly one ring; a hair of gold line always remains.
+   */
+  function orbitPlan(text, measureAt, baseRx, baseRy) {
+    const clean = sanitizeWorry(text);
+    const rx = Number.isFinite(baseRx) && baseRx > 0 ? baseRx : 182;
+    const ry = Number.isFinite(baseRy) && baseRy > 0 ? baseRy : rx * (0.11 / 2.394);
+    const capacity = ellipseCircumference(rx, ry) * 0.985;
+    const maxSize = 18;
+    const minSize = 4;
+    let fallback = null;
+    for (let size = maxSize; size >= minSize; size -= 0.5) {
+      const width = clean ? measureAt(clean, size) : 0;
+      const plan = {
+        size: size,
+        capacity: capacity,
+        rings: [{ scale: 1, rx: rx, text: clean, width: width }],
+      };
+      if (size === minSize) fallback = plan;
+      if (width <= capacity) return plan;
+    }
+    return fallback;
+  }
+
+  /**
+   * Orbit state at normalized spin progress p in [0,1].
+   * rotation: radians turned so far (slow start, fast finish).
+   * radiusFactor: 1 = starting distance, ~0.04 = swallowed.
+   * alpha / stretch / sizeFactor shape each letter as it falls in.
+   */
+  function orbitStateAt(p) {
+    const x = Math.min(1, Math.max(0, p));
+    const rotation = Math.PI * 7 * Math.pow(x, 2.4); // 3.5 turns total
+    let radiusFactor;
+    if (x < 0.2) radiusFactor = 1 - 0.08 * (x / 0.2);
+    else radiusFactor = 0.04 + 0.88 * (1 - Math.pow((x - 0.2) / 0.8, 1.7));
+    const alpha = x < 0.82 ? 1 : Math.max(0, 1 - (x - 0.82) / 0.18);
+    return {
+      rotation: rotation,
+      radiusFactor: radiusFactor,
+      alpha: alpha,
+      stretch: 1 + 1.7 * Math.pow(x, 3),
+      sizeFactor: 1 - 0.55 * x * x,
+    };
+  }
+
   function emptyStats() {
     return { total: 0, today: 0, lastDate: null };
   }
@@ -399,6 +690,22 @@
     stageHeightBudget: stageHeightBudget,
     fitStageBlock: fitStageBlock,
     activeElapsedMs: activeElapsedMs,
+    SPIN_MS: SPIN_MS,
+    DARK_MS: DARK_MS,
+    BLAST_MS: BLAST_MS,
+    ORBIT_PERIOD_MS: ORBIT_PERIOD_MS,
+    ORBIT_RING_SCALES: ORBIT_RING_SCALES,
+    idleOrbitPhase: idleOrbitPhase,
+    globeOrbitPoint: globeOrbitPoint,
+    orbitPhiForArc: orbitPhiForArc,
+    orbitLineSegments: orbitLineSegments,
+    releaseOrbitStateAt: releaseOrbitStateAt,
+    capturePlan: capturePlan,
+    captureStateAt: captureStateAt,
+    releaseSequenceAt: releaseSequenceAt,
+    ellipseCircumference: ellipseCircumference,
+    orbitPlan: orbitPlan,
+    orbitStateAt: orbitStateAt,
     emptyStats: emptyStats,
     recordRelease: recordRelease,
     statsForDate: statsForDate,

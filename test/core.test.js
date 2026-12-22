@@ -263,3 +263,227 @@ test('fitStageBlock shrinks the font to meet a tight height budget (short screen
   assert.equal(impossible.size, 9);
   assert.equal(impossible.lines.join(''), 'W'.repeat(280));
 });
+
+test('orbitStateAt: slow start, accelerating spin, gravity collapse', () => {
+  const a = core.orbitStateAt(0);
+  const b = core.orbitStateAt(0.25);
+  const c = core.orbitStateAt(0.5);
+  const d = core.orbitStateAt(0.75);
+  const e = core.orbitStateAt(1);
+  assert.equal(a.rotation, 0);
+  assert.equal(a.radiusFactor, 1);
+  assert.equal(a.alpha, 1);
+  // Each quarter turns more than the one before: acceleration.
+  assert.ok(b.rotation - a.rotation < c.rotation - b.rotation);
+  assert.ok(c.rotation - b.rotation < d.rotation - c.rotation);
+  assert.ok(d.rotation - c.rotation < e.rotation - d.rotation);
+  // Radius only collapses; letters stay readable early, gone at the end.
+  assert.ok(b.radiusFactor > 0.85);
+  assert.ok(c.radiusFactor < b.radiusFactor && d.radiusFactor < c.radiusFactor);
+  assert.ok(e.radiusFactor < 0.1);
+  assert.equal(e.alpha, 0);
+  assert.ok(e.stretch > d.stretch && d.stretch > 1);
+  assert.equal(core.SPIN_MS, 6500);
+  assert.ok(core.BLAST_MS > 0);
+});
+
+test('globeOrbitPoint: front is large/bright, back is small/dim/behind', () => {
+  const front = core.globeOrbitPoint(0, 130, 46);
+  assert.equal(front.x, 0);
+  assert.equal(front.y, 46);
+  assert.equal(front.depth, 1);
+  assert.equal(front.behind, false);
+  assert.ok(Math.abs(front.rotation) < 1e-9); // upright across the front
+  const back = core.globeOrbitPoint(Math.PI, 130, 46);
+  assert.ok(Math.abs(back.x) < 1e-9);
+  assert.equal(back.y, -46);
+  assert.equal(back.depth, -1);
+  assert.equal(back.behind, true);
+  assert.ok(front.scale > back.scale, 'front letters larger');
+  assert.ok(front.alpha > back.alpha, 'front letters brighter');
+  assert.equal(front.alpha, 1);
+  const side = core.globeOrbitPoint(Math.PI / 2, 130, 46);
+  assert.equal(side.x, 130);
+  assert.ok(Math.abs(side.y) < 1e-9);
+  assert.ok(side.scale > back.scale && side.scale < front.scale);
+});
+
+test('idleOrbitPhase: one calm revolution per ORBIT_PERIOD_MS', () => {
+  assert.equal(core.idleOrbitPhase(0), 0);
+  assert.ok(Math.abs(core.idleOrbitPhase(core.ORBIT_PERIOD_MS) - Math.PI * 2) < 1e-9);
+  assert.ok(Math.abs(core.idleOrbitPhase(core.ORBIT_PERIOD_MS / 2) - Math.PI) < 1e-9);
+  assert.equal(core.idleOrbitPhase(-100), 0);
+});
+
+test('orbitPhiForArc: even arc spacing on the flat disc-plane ellipse', () => {
+  const rx = 130;
+  const ry = 26; // flat disc plane: limbs would bunch without this
+  assert.equal(core.orbitPhiForArc(0, rx, ry), 0);
+  // Signed and monotonic.
+  assert.ok(core.orbitPhiForArc(-40, rx, ry) < 0);
+  assert.ok(Math.abs(core.orbitPhiForArc(-40, rx, ry) + core.orbitPhiForArc(40, rx, ry)) < 1e-9);
+  assert.ok(core.orbitPhiForArc(80, rx, ry) > core.orbitPhiForArc(40, rx, ry));
+  // Equal arc steps give near-equal chord spacing front and side:
+  // consecutive letters 12px of arc apart stay ~12px apart on screen.
+  const chord = (arc) => {
+    const a = core.globeOrbitPoint(core.orbitPhiForArc(arc, rx, ry), rx, ry);
+    const b = core.globeOrbitPoint(core.orbitPhiForArc(arc + 12, rx, ry), rx, ry);
+    return Math.hypot(b.x - a.x, b.y - a.y);
+  };
+  assert.ok(Math.abs(chord(0) - 12) < 1.5, 'front spacing');
+  const sideArc = 150; // near the right limb
+  assert.ok(Math.abs(chord(sideArc) - 12) < 2.5, 'limb spacing, no bunching');
+});
+
+test('orbitLineSegments: letters replace only their own piece of the gold line', () => {
+  const PI = Math.PI;
+  // No letters: the whole gold line remains, both halves.
+  assert.deepEqual(core.orbitLineSegments([], 0, PI), [[0, PI]]);
+  assert.deepEqual(core.orbitLineSegments([], PI, PI * 2), [[PI, PI * 2]]);
+  // A short word near front-center (theta = PI/2) gaps only its own
+  // wording space; gold remains on both sides of it.
+  const short = core.orbitLineSegments([[PI / 2 - 0.1, PI / 2 + 0.1]], 0, PI);
+  assert.equal(short.length, 2);
+  assert.ok(Math.abs(short[0][1] - (PI / 2 - 0.1)) < 1e-9);
+  assert.ok(Math.abs(short[1][0] - (PI / 2 + 0.1)) < 1e-9);
+  // Adjacent letter gaps merge into one wording-space gap, and a
+  // longer sentence leaves proportionally less gold line.
+  const total = (segs) => segs.reduce((sum, s) => sum + (s[1] - s[0]), 0);
+  const letters = [[1.2, 1.35], [1.35, 1.5], [1.5, 1.68], [1.68, 1.85]];
+  const word = core.orbitLineSegments(letters, 0, PI);
+  assert.equal(word.length, 2);
+  assert.ok(Math.abs(total(word) - (PI - 0.65)) < 1e-9);
+  const sentence = core.orbitLineSegments([[0.35, PI - 0.35]], 0, PI);
+  assert.ok(total(sentence) < total(word), 'longer text replaces more line');
+  assert.ok(total(sentence) > 0, 'remaining arc stays gold');
+  // Gaps wrap around the ellipse seam and clip to the half drawn.
+  const wrapped = core.orbitLineSegments([[-0.2, 0.25]], 0, PI);
+  assert.deepEqual(wrapped, [[0.25, PI]]);
+  const back = core.orbitLineSegments([[-0.2, 0.25]], PI, PI * 2);
+  assert.equal(back.length, 1);
+  assert.ok(Math.abs(back[0][1] - (PI * 2 - 0.2)) < 1e-9);
+  // A gap covering everything leaves no line; junk is ignored.
+  assert.deepEqual(core.orbitLineSegments([[0, PI * 2]], 0, PI), []);
+  assert.deepEqual(core.orbitLineSegments([[NaN, 1], [2, 1], null], 0, PI), [[0, PI]]);
+});
+
+test('releaseOrbitStateAt: starts at idle speed, spins very fast, orbit only tightens', () => {
+  const a = core.releaseOrbitStateAt(0);
+  assert.equal(a.rotation, 0);
+  assert.equal(a.radiusFactor, 1);
+  assert.equal(a.alpha, 1);
+  // Initial slope matches the idle revolution speed: no jerk on Enter.
+  const eps = 0.001;
+  const slope = core.releaseOrbitStateAt(eps).rotation / eps;
+  const idleSlope = (Math.PI * 2 * core.SPIN_MS) / core.ORBIT_PERIOD_MS;
+  assert.ok(Math.abs(slope - idleSlope) < 0.05, `slope ${slope} vs idle ${idleSlope}`);
+  const quarters = [0, 0.25, 0.5, 0.75, 1].map((p) => core.releaseOrbitStateAt(p));
+  for (let i = 1; i < quarters.length - 1; i++) {
+    const prev = quarters[i].rotation - quarters[i - 1].rotation;
+    const next = quarters[i + 1].rotation - quarters[i].rotation;
+    assert.ok(next > prev, 'each quarter turns more than the last');
+  }
+  assert.ok(Math.abs(quarters[4].rotation - Math.PI * 2 * 5.2) < 1e-9, 'very fast by the end');
+  assert.ok(quarters[1].radiusFactor > 0.95, 'orbit holds early');
+  // Uncaptured letters keep orbiting: gravity takes letters one by
+  // one (capturePlan), it does not collapse the whole orbit at once.
+  assert.ok(quarters[4].radiusFactor > 0.8, 'remaining orbit only tightens');
+  assert.equal(quarters[4].alpha, 1);
+  assert.ok(quarters[4].stretch > quarters[2].stretch);
+});
+
+test('capturePlan: staggered random one-by-one grabs across the spin', () => {
+  const plan = core.capturePlan(40, core.seedFromText('I keep worrying about tomorrow'));
+  assert.equal(plan.length, 40);
+  const starts = plan.map((c) => c.start).sort((a, b) => a - b);
+  assert.ok(starts[0] >= 0.04 && starts[0] < 0.15, 'first grab early');
+  assert.ok(starts[starts.length - 1] > 0.65 && starts[starts.length - 1] <= 0.78, 'last grab late');
+  // Spread out, not all at once: mid-sequence only some are grabbed.
+  const grabbedByHalf = plan.filter((c) => c.start < 0.5).length;
+  assert.ok(grabbedByHalf > 5 && grabbedByHalf < 35, 'one by one, got ' + grabbedByHalf);
+  // Random order: starts are not monotonic in letter order.
+  const inOrder = plan.every((c, i) => i === 0 || plan[i - 1].start <= c.start);
+  assert.equal(inOrder, false, 'no specific order');
+  // Every letter is swallowed before the spin ends.
+  for (const c of plan) assert.ok(c.start + c.duration <= 1, 'capture completes in spin');
+  // Deterministic per seed.
+  assert.deepEqual(core.capturePlan(40, core.seedFromText('I keep worrying about tomorrow')), plan);
+  assert.deepEqual(core.capturePlan(0, 1), []);
+  assert.equal(core.capturePlan(1, 1).length, 1);
+});
+
+test('captureStateAt: resists, stretches, then is dragged in and swallowed', () => {
+  const cap = { start: 0.3, duration: 0.2 };
+  assert.deepEqual(core.captureStateAt(0.2, cap), { pull: 0, stretch: 1, alpha: 1, swallowed: false });
+  const resisting = core.captureStateAt(0.3 + 0.2 * 0.2, cap);
+  assert.ok(resisting.pull < 0.05, 'sticks before gravity wins, pull ' + resisting.pull);
+  assert.ok(resisting.stretch > 1.3, 'stretching toward the center');
+  const dragged = core.captureStateAt(0.3 + 0.2 * 0.7, cap);
+  assert.ok(dragged.pull > 0.3 && dragged.pull < 0.85);
+  const gone = core.captureStateAt(0.5, cap);
+  assert.equal(gone.swallowed, true);
+  assert.equal(gone.alpha, 0);
+  // Pull only ever increases.
+  let prev = -1;
+  for (let p = 0; p <= 1; p += 0.05) {
+    const s = core.captureStateAt(p, cap);
+    assert.ok(s.pull >= prev);
+    prev = s.pull;
+  }
+});
+
+test('releaseSequenceAt: spin, then darkness, then blast of light', () => {
+  assert.equal(core.releaseSequenceAt(0).phase, 'spin');
+  assert.equal(core.releaseSequenceAt(core.SPIN_MS - 1).phase, 'spin');
+  assert.equal(core.releaseSequenceAt(core.SPIN_MS).phase, 'dark');
+  assert.equal(core.releaseSequenceAt(core.SPIN_MS + core.DARK_MS - 1).phase, 'dark');
+  assert.equal(core.releaseSequenceAt(core.SPIN_MS + core.DARK_MS).phase, 'blast');
+  assert.equal(core.releaseSequenceAt(core.SPIN_MS + core.DARK_MS + core.BLAST_MS).phase, 'done');
+  assert.ok(core.SPIN_MS >= 6000 && core.SPIN_MS <= 7000, '6-7 seconds of spin');
+  assert.ok(core.DARK_MS > 0 && core.DARK_MS < 1200, 'brief darkness');
+});
+
+test('orbitPlan: one ring on the gold line, full ellipse arc, long text shrinks', () => {
+  const short = core.orbitPlan('I keep worrying about tomorrow', measureAt, 182);
+  assert.equal(short.rings.length, 1);
+  assert.equal(short.rings[0].text, 'I keep worrying about tomorrow');
+  assert.ok(short.size >= 16, 'readable size, got ' + short.size);
+  assert.ok(short.rings[0].width <= short.capacity, 'fits the ellipse arc');
+
+  // ~120 chars: still one ring, readable size, no second line.
+  const mediumText = WORRY_280.slice(0, 120).trim();
+  const medium = core.orbitPlan(mediumText, measureAt, 182);
+  assert.equal(medium.rings.length, 1);
+  assert.equal(medium.rings[0].text, mediumText);
+  assert.ok(medium.size >= 10, 'medium size readable, got ' + medium.size);
+  assert.ok(medium.rings[0].width <= medium.capacity);
+
+  // Full 280 chars: shrinks onto the same single ellipse — every
+  // word survives in order, width within the full arc capacity.
+  const long = core.orbitPlan(WORRY_280, measureAt, 182);
+  assert.equal(long.rings.length, 1, 'never a second line');
+  assert.equal(long.rings[0].text, WORRY_280);
+  assert.ok(long.rings[0].width <= long.capacity + 1e-9, 'full-arc capacity respected');
+  assert.ok(long.size < medium.size, 'longer text, smaller type');
+  // Narrow stage (320px phone geometry) still fits 280 on one ring.
+  const narrow = core.orbitPlan(WORRY_280, measureAt, 150, 150 * (0.11 / 2.394));
+  assert.equal(narrow.rings.length, 1);
+  assert.ok(narrow.rings[0].width <= narrow.capacity + 1e-9, 'narrow stage fits');
+  // Wider stage earns larger type.
+  const wide = core.orbitPlan(WORRY_280, measureAt, 260);
+  assert.ok(wide.size > long.size);
+  // Capacity is the true ellipse circumference (flat disc line),
+  // not a circle's — and a hair of gold line always remains.
+  const circ = core.ellipseCircumference(182, 182 * (0.11 / 2.394));
+  assert.ok(Math.abs(long.capacity - circ * 0.985) < 1e-9);
+  assert.ok(circ < Math.PI * 2 * 182 * 0.75, 'flat ellipse, not a circle');
+});
+
+test('orbitPlan: a single 280-char word stays whole on the one ring', () => {
+  const word = 'y'.repeat(280);
+  const plan = core.orbitPlan(word, measureAt, 182);
+  assert.equal(plan.rings.length, 1);
+  assert.equal(plan.rings[0].text, word);
+  assert.ok(plan.rings[0].width <= plan.capacity + 1e-9);
+  assert.deepEqual(core.orbitPlan('', measureAt, 182).rings.map((r) => r.text), ['']);
+});

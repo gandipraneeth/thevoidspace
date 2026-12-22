@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="description" content="The Void Space — a minimalist stress-relief space. Type a worry, watch it dissolve, and breathe. Nothing leaves your browser." />
-  <meta name="theme-color" content="#050816" />
+  <meta name="description" content="The Void Space — a minimalist stress-relief space. Type a worry, watch the black hole take it, and breathe. Nothing leaves your browser." />
+  <meta name="theme-color" content="#000000" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -25,11 +25,11 @@
     </div>
     <div class="header-actions">
       <button id="installBtn" class="ghost-btn" type="button" hidden title="Install The Void Space on this device">
-        <span aria-hidden="true">⬇</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6 11 6 6 6-6"/><path d="M4 21h16"/></svg>
         <span>Install app</span>
       </button>
       <button id="soundToggle" class="ghost-btn" type="button" aria-pressed="false" title="Toggle soft tones">
-        <span id="soundIcon" aria-hidden="true">🔇</span>
+        <svg id="soundIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="sound-waves" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="sound-waves" d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
         <span id="soundLabel">Sound off</span>
       </button>
     </div>
@@ -54,7 +54,7 @@
         <input id="worryInput" type="text" maxlength="280" placeholder="Type it here, just for you…" aria-describedby="inputHint" enterkeyhint="go" autocomplete="off" />
         <button id="releaseBtn" class="release-btn" type="submit">Release it</button>
       </form>
-      <p id="inputHint" class="hint">Press <kbd>Enter</kbd> to release. It dissolves here — it is never sent anywhere.</p>
+      <p id="inputHint" class="hint">Press <kbd>Enter</kbd> and watch the black hole take it. It is never sent anywhere.</p>
 
       <p id="closingLine" class="closing" role="status"></p>
       <p id="status" class="sr-only" aria-live="polite"></p>
@@ -76,6 +76,7 @@
 
   <footer class="site-footer">
     <p>No accounts. No tracking. Nothing you type leaves this browser — the void keeps no copies. <a class="footer-link" href="privacy.html">Privacy</a></p>
+    <p class="credit">Built by Praneeth Gandi</p>
   </footer>
 
   <script src="core.js"></script>

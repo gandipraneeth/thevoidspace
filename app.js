@@ -32,7 +32,26 @@
     ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   let reducedMotion = !!(motionQuery && motionQuery.matches);
   if (motionQuery) {
-    const onMotionChange = function (e) { reducedMotion = !!e.matches; };
+    const onMotionChange = function (e) {
+      reducedMotion = !!e.matches;
+      if (busy) return;
+      if (reducedMotion && orbitText) {
+        // Static text instead of the revolving orbit.
+        stageTextValue = orbitText;
+        orbitLetters = [];
+        orbitText = '';
+        stageText.style.visibility = '';
+        activeFit = computeStageFit(stageTextValue);
+        renderStageText(activeFit);
+      } else if (!reducedMotion && stageTextValue) {
+        orbitText = stageTextValue;
+        stageTextValue = '';
+        buildOrbitLetters(orbitText);
+        orbitEpoch = performance.now();
+        stageText.textContent = '';
+        stageText.style.visibility = 'hidden';
+      }
+    };
     if (typeof motionQuery.addEventListener === 'function') motionQuery.addEventListener('change', onMotionChange);
     else if (typeof motionQuery.addListener === 'function') motionQuery.addListener(onMotionChange);
   }
@@ -54,10 +73,23 @@
   let soundOn = false;
   let audioCtx = null;
   let stars = [];
-  let particles = [];
-  let dissolveStart = 0;
-  let dissolveMs = 0;
-  let dissolveText = '';
+  // Globe orbit state: the typed letters revolve around the black
+  // hole while typing, then the same orbit accelerates into it.
+  let orbitLetters = [];
+  let orbitText = '';
+  let orbitEpoch = 0; // performance.now() when the phrase was front-center
+  let spinning = false;
+  let spinStart = 0;
+  let spinPhase0 = 0; // orbit phase captured at release
+  let darkStart = 0; // all light dies before the blast
+  let blastStart = 0;
+  let blastActive = false;
+  let blastParticles = [];
+  let releaseText = '';
+  // The gold accretion-disc line stays visible always. Typed
+  // letters sit exactly on its path and replace only their own
+  // small segment of it; the remaining arc keeps the gold line
+  // (see computeDiscGaps / core.orbitLineSegments).
   // The one fit driving both the stage text and the particle sampling
   // for the current release; recomputed (from the stage area, never the
   // text node) when a resize lands mid-sequence.
@@ -168,7 +200,6 @@
   function setSound(on, fromInit) {
     soundOn = on;
     soundToggle.setAttribute('aria-pressed', String(on));
-    soundIcon.textContent = on ? '🔊' : '🔇';
     soundLabel.textContent = on ? 'Sound on' : 'Sound off';
     storageSet(SOUND_KEY, on ? '1' : '0');
     // At init there has been no user gesture yet: don't create an
@@ -194,16 +225,12 @@
     canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     seedStars();
-    // A resize/rotation mid-sequence invalidates the fit and particle
-    // origins; refit from the stage area (stable whether or not the
-    // text node currently holds the worry) and resample.
-    if (particles.length && dissolveText) {
-      activeFit = computeStageFit(dissolveText);
-      reserveStageBlock(activeFit);
-      particles = core.createParticles(sampleTextPoints(dissolveText, activeFit), core.seedFromText(dissolveText));
-      if (!particles.length) startBreathing();
-    } else if (stageTextValue) {
-      // Reduced-motion fade is showing the DOM text: refit it in place.
+    // A resize/rotation changes the orbit geometry; replan the
+    // revolving letters for the new stage size (phase is preserved,
+    // so the phrase does not jump).
+    if (orbitText && !reducedMotion) buildOrbitLetters(orbitText);
+    // Reduced-motion DOM text refits in place.
+    if (stageTextValue && reducedMotion) {
       activeFit = computeStageFit(stageTextValue);
       renderStageText(activeFit);
     }
@@ -234,8 +261,8 @@
   function drawStars(now) {
     for (const s of stars) {
       const twinkle = reducedMotion ? 0.75 : 0.55 + 0.45 * Math.sin(s.phase + now * 0.001 * s.speed);
-      ctx.globalAlpha = 0.25 + 0.6 * twinkle;
-      ctx.fillStyle = '#dbe2ff';
+      ctx.globalAlpha = 0.12 + 0.4 * twinkle;
+      ctx.fillStyle = '#e5e5e5';
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
       ctx.fill();
@@ -255,6 +282,18 @@
       stageFont = { weight: cs.fontWeight || '600', family: cs.fontFamily || 'sans-serif' };
     }
     measureCtx.font = stageFont.weight + ' ' + size + 'px ' + stageFont.family;
+    return measureCtx.measureText(s).width;
+  }
+
+  // The revolving words are set in Calibri where available, with
+  // Carlito (metric-compatible) and system fallbacks — no font files
+  // are embedded or downloaded. Measurement and drawing share this
+  // stack so letter spacing and gold-line gaps stay exact.
+  const ORBIT_FONT_FAMILY = "Calibri, Carlito, 'Segoe UI', system-ui, sans-serif";
+  const ORBIT_FONT_WEIGHT = '600';
+  function measureOrbitText(s, size) {
+    if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+    measureCtx.font = ORBIT_FONT_WEIGHT + ' ' + size + 'px ' + ORBIT_FONT_FAMILY;
     return measureCtx.measureText(s).width;
   }
 
@@ -280,7 +319,7 @@
     const baseHeight = parseFloat(window.getComputedStyle(stageArea).minHeight) || rect.height;
     const budget = core.stageHeightBudget(baseHeight, viewH || window.innerHeight);
     return core.fitStageBlock(text, measureStageText, fitWidth, {
-      maxSize: 40, minSize: 9, maxLines: 8, maxBlockHeight: budget,
+      maxSize: 40, minSize: 10, maxLines: 8, maxBlockHeight: budget,
     });
   }
 
@@ -312,79 +351,487 @@
     activeFit = null;
   }
 
-  function sampleTextPoints(text, fit) {
-    const off = document.createElement('canvas');
-    const w = fit.width;
-    const size = fit.size;
-    const lines = fit.lines;
-    const lineH = fit.lineHeight;
-    // The sampling canvas is exactly the fitted block: same width,
-    // same lines, same line height as the DOM text it replaces.
-    off.width = w;
-    off.height = Math.max(1, Math.ceil(fit.blockHeight));
-    const octx = off.getContext('2d');
-    octx.fillStyle = '#fff';
-    octx.textAlign = 'center';
-    octx.textBaseline = 'middle';
-    octx.font = stageFont.weight + ' ' + size + 'px ' + stageFont.family;
-    lines.forEach(function (l, i) {
-      octx.fillText(l, w / 2, (i + 0.5) * lineH);
-    });
-    let data;
-    try {
-      data = octx.getImageData(0, 0, w, off.height).data;
-    } catch (e) {
-      return [];
-    }
-    // Center the block on the stage area, where the DOM text sat. The
-    // reserved block keeps the stage at least block-height tall, so
-    // the block stays inside it; the scale factors are a final guard
-    // for extreme resizes, shrinking the sampled block into the stage
-    // rather than letting it spill over the prompt or form.
+  /* ---------- the black hole (Gargantua-style, warm centerpiece) ---------- */
+  // The hole itself carries the reference palette: cream photon ring,
+  // amber-brown accretion disc, warm glow. Everything else — letters,
+  // stars, UI — stays black, white and grey.
+  const HOLE_TILT = -0.045; // disc plane tilt, radians
+  // Cinematic disc proportions from the Gargantua reference: the
+  // gold orbit line stretches far beyond the sphere, nearly the
+  // full stage width, while the sphere stays comparatively small.
+  // The bright line is the s=0.88 disc layer (rx 2.72r*0.88,
+  // ry 0.125r*0.88, center offset 0.10r). Typed words travel this
+  // exact path, replacing only their own segment of the gold line
+  // while the remaining arc stays gold.
+  const DISC_RX = 2.72;
+  const DISC_RY = 0.125;
+  const DISC_ORBIT_RX = 2.394;
+  const DISC_ORBIT_RY = 0.11;
+  const DISC_ORBIT_Y = 0.10;
+
+  function holeCenter() {
     const rect = stageArea.getBoundingClientRect();
-    const scaleX = rect.width > 0 && w > rect.width ? rect.width / w : 1;
-    const scaleY = rect.height > 0 && fit.blockHeight > rect.height * 1.15
-      ? rect.height / fit.blockHeight : 1;
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-    const points = [];
-    const step = 4;
-    for (let y = 0; y < off.height; y += step) {
-      for (let x = 0; x < w; x += step) {
-        if (data[(y * w + x) * 4 + 3] > 120) {
-          points.push({
-            x: centerX + (x - w / 2) * scaleX,
-            y: centerY + (y - off.height / 2) * scaleY,
-          });
+    return {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+      w: rect.width,
+      h: rect.height,
+      r: Math.max(44, Math.min(108, Math.min(rect.width, rect.height) * 0.24)),
+    };
+  }
+
+  // Arc length along an ellipse from angle 0 to `theta`, so dash
+  // streaks stay continuous when the line is drawn in segments
+  // around the letters replacing pieces of it.
+  function ellipseArcLength(rx, ry, theta) {
+    const steps = 24;
+    const h = theta / steps;
+    const speed = function (t) {
+      const dx = rx * Math.sin(t);
+      const dy = ry * Math.cos(t);
+      return Math.sqrt(dx * dx + dy * dy);
+    };
+    let sum = speed(0) + speed(theta);
+    for (let i = 1; i < steps; i++) sum += speed(i * h) * (i % 2 ? 4 : 2);
+    return (sum * h) / 3;
+  }
+
+  // One half of the accretion disc: layered warm streaks on a thin
+  // ellipse crossing the sphere. front=false draws the far half
+  // (behind the sphere, dimmer); front=true the near half crossing
+  // in front of the sphere, brighter. `gaps` are ellipse-angle
+  // intervals where typed letters replace the gold line: only those
+  // wording spaces are interrupted, the remaining arc stays gold.
+  function drawDiscHalf(c, front, now, spinP, gaps) {
+    const flow = reducedMotion ? 0 : now * (0.012 + (spinP ? spinP * spinP * 0.11 : 0));
+    const layers = front
+      ? [
+          { s: 1.00, w: 0.085, color: 'rgba(146,92,48,0.50)', dash: null },
+          { s: 0.94, w: 0.058, color: 'rgba(201,141,78,0.68)', dash: [110, 44] },
+          { s: 0.88, w: 0.034, color: 'rgba(232,184,119,0.85)', dash: [76, 34] },
+          { s: 0.83, w: 0.016, color: 'rgba(255,241,214,0.95)', dash: [52, 26] },
+        ]
+      : [
+          { s: 1.00, w: 0.075, color: 'rgba(122,76,40,0.32)', dash: null },
+          { s: 0.92, w: 0.048, color: 'rgba(168,112,62,0.40)', dash: [96, 48] },
+          { s: 0.85, w: 0.026, color: 'rgba(214,164,104,0.48)', dash: [64, 36] },
+        ];
+    const segments = core.orbitLineSegments(
+      gaps, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2);
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(HOLE_TILT);
+    for (const layer of layers) {
+      const rx = c.r * DISC_RX * layer.s;
+      const ry = c.r * DISC_RY * layer.s;
+      ctx.strokeStyle = layer.color;
+      ctx.lineWidth = Math.max(1, c.r * layer.w);
+      for (const segment of segments) {
+        if (layer.dash) {
+          ctx.setLineDash(layer.dash);
+          ctx.lineDashOffset = -flow - ellipseArcLength(rx, ry, segment[0]);
+        } else {
+          ctx.setLineDash([]);
         }
+        ctx.beginPath();
+        ctx.ellipse(0, c.r * 0.10, rx, ry, 0, segment[0], segment[1]);
+        ctx.stroke();
       }
     }
-    const target = core.particleCountForText(text);
-    if (points.length > target) {
-      const rand = core.mulberry32(core.seedFromText(text));
-      points.sort(function () { return rand() - 0.5; });
-      points.length = target;
+    ctx.restore();
+    ctx.setLineDash([]);
+  }
+
+  // Back layers: warm glow, far disc half, and the lensed halo arching
+  // over the top of the sphere. Drawn before the back-orbit letters
+  // are occluded by the sphere in drawHoleFront.
+  function drawHoleBack(c, now, spinP, gaps) {
+    const glow = ctx.createRadialGradient(c.x, c.y, c.r * 0.5, c.x, c.y, c.r * 3.4);
+    glow.addColorStop(0, 'rgba(255,214,160,0.16)');
+    glow.addColorStop(0.5, 'rgba(232,184,119,0.055)');
+    glow.addColorStop(1, 'rgba(232,184,119,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.r * 3.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawDiscHalf(c, false, now, spinP, gaps);
+
+    // Lensed halo arch: light from the far disc bending over the
+    // top of the sphere, end to end, feet flaring out into the
+    // disc streams — with a fainter matching arc under the
+    // bottom. Deliberately translucent: a soft golden veil, only
+    // slightly visible, never a bright solid ring. Drawn behind
+    // the sphere and the far-orbit letters, so the revolving
+    // words stay readable in front of it.
+    drawLensedArch(c, now, spinP, true);
+    drawLensedArch(c, now, spinP, false);
+  }
+
+  // One lensed arch (top=true arches over the sphere, top=false is
+  // the fainter arc beneath it). Layered translucent streaks whose
+  // radius flares outward at the feet, so the arch flows into the
+  // disc streams at each end instead of stopping at the sphere.
+  function drawLensedArch(c, now, spinP, top) {
+    const flow = reducedMotion ? 0 : now * (0.010 + (spinP ? spinP * spinP * 0.09 : 0));
+    const layers = 15;
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(HOLE_TILT);
+    ctx.lineCap = 'round';
+    for (let i = 0; i < layers; i++) {
+      const f = i / (layers - 1); // 0 inner edge → 1 outer edge
+      // Alpha peaks mid-band and fades at both edges: a veil.
+      const veil = Math.sin(Math.PI * (0.12 + 0.76 * f));
+      const alpha = (top ? 0.16 : 0.095) * veil;
+      const baseR = 1.04 + f * 0.36; // band from 1.04r to 1.40r
+      const flare = top ? 0.42 : 0.28; // feet sweep far out into the wide disc streams
+      const tone = i % 3 === 0
+        ? 'rgba(255,240,218,' : i % 3 === 1
+          ? 'rgba(246,214,168,' : 'rgba(228,182,124,';
+      ctx.strokeStyle = tone + alpha.toFixed(3) + ')';
+      ctx.lineWidth = Math.max(1, c.r * 0.04);
+      ctx.shadowColor = 'rgba(255,214,160,0.30)';
+      ctx.shadowBlur = 20;
+      // Fine flowing streaks along the arch, like light streaming
+      // around the hole; dash phase shifts per layer so the band
+      // reads as one translucent flow, not separate dashes.
+      ctx.setLineDash([c.r * 2.6, c.r * 0.05]);
+      ctx.lineDashOffset = -flow * (top ? 1 : -0.7) - i * c.r * 0.31;
+      ctx.beginPath();
+      const steps = 56;
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps; // 0 at one foot → 1 at the other
+        const ang = top ? Math.PI + t * Math.PI : t * Math.PI;
+        const spread = Math.pow(Math.abs(2 * t - 1), 3);
+        const rad = c.r * (baseR + flare * spread * (0.55 + 0.45 * f));
+        const px = Math.cos(ang) * rad;
+        // Feet settle onto the disc line (offset 0.10r) so the
+        // arch merges into the streams end to end.
+        const py = Math.sin(ang) * rad * (top ? 1 : 0.94)
+          + c.r * DISC_ORBIT_Y * spread;
+        if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
     }
-    return points;
+    ctx.restore();
+    ctx.setLineDash([]);
+  }
+
+  // Front layers: the pure black sphere (occluding back-orbit
+  // letters), thin photon ring, the lensed crescent under the bottom,
+  // and the near disc half crossing in front.
+  function drawHoleFront(c, now, spinP, gaps) {
+    ctx.fillStyle = '#000000';
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(HOLE_TILT);
+    // Photon ring at the sphere's edge.
+    ctx.strokeStyle = 'rgba(255,248,236,0.95)';
+    ctx.lineWidth = 2;
+    ctx.shadowColor = 'rgba(255,226,180,0.9)';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(0, 0, c.r * 1.005, 0, Math.PI * 2);
+    ctx.stroke();
+    // Lensed crescent below: the far disc seen under the sphere,
+    // kept translucent to match the arch veil above.
+    ctx.strokeStyle = 'rgba(255,240,218,0.26)';
+    ctx.lineWidth = c.r * 0.045;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(0, 0, c.r * 1.11, Math.PI * 0.18, Math.PI * 0.82);
+    ctx.stroke();
+    ctx.restore();
+
+    drawDiscHalf(c, true, now, spinP, gaps);
+  }
+
+  /* ---------- globe orbit: words revolve around the hole ---------- */
+  // The words travel the gold disc line itself — the same ellipse,
+  // tilt and center offset — each letter replacing only its own
+  // wording space in the line. The rest of the line remains gold,
+  // and letters + remaining line revolve together around the hole.
+  function orbitBaseRx(c) { return c.r * DISC_ORBIT_RX; }
+
+  // Lay the typed words out on orbit rings around the globe. Each
+  // letter keeps its arc offset from the phrase center; the whole
+  // phrase then revolves as one, reading left-to-right across the
+  // front of the globe and disappearing behind it.
+  function buildOrbitLetters(text) {
+    const c = holeCenter();
+    // One ring on the gold disc line, using its full ellipse arc:
+    // long worries shrink to fit instead of stacking below the line.
+    const plan = core.orbitPlan(
+      text, measureOrbitText, orbitBaseRx(c), c.r * DISC_ORBIT_RY);
+    const out = [];
+    plan.rings.forEach(function (ring, ringIndex) {
+      let cursor = -ring.width / 2;
+      const ringRy = c.r * DISC_ORBIT_RY;
+      const ringRx = orbitBaseRx(c);
+      for (const ch of ring.text) {
+        const w = measureOrbitText(ch, plan.size);
+        if (ch !== ' ') {
+          out.push({
+            ch: ch,
+            ringIndex: ringIndex,
+            ringScale: ring.scale,
+            ringOffset: 0,
+            // Even arc-length spacing on the disc-line ellipse,
+            // so letters never bunch at the limbs.
+            delta: core.orbitPhiForArc(cursor + w / 2, ringRx, ringRy),
+            // This letter's own wording space on the line: the
+            // gold line is interrupted only across this span.
+            deltaStart: core.orbitPhiForArc(cursor - 1, ringRx, ringRy),
+            deltaEnd: core.orbitPhiForArc(cursor + w + 1, ringRx, ringRy),
+            size: plan.size,
+          });
+        }
+        cursor += w;
+      }
+    });
+    orbitLetters = out;
+  }
+
+  function clearOrbit() {
+    orbitLetters = [];
+    orbitText = '';
+    spinning = false;
+    darkStart = 0;
+  }
+
+  function currentOrbitPhase(now) {
+    if (spinning) {
+      const p = Math.min(1, elapsedSince(spinStart, now) / core.SPIN_MS);
+      return spinPhase0 + core.releaseOrbitStateAt(p).rotation;
+    }
+    return core.idleOrbitPhase(elapsedSince(orbitEpoch, now));
+  }
+
+  // Shared orbit state for one frame: idle revolution while typing,
+  // accelerating spin after Enter.
+  function orbitFrameState(now) {
+    if (spinning) {
+      const spinP = Math.min(1, elapsedSince(spinStart, now) / core.SPIN_MS);
+      const state = core.releaseOrbitStateAt(spinP);
+      return {
+        phase: spinPhase0,
+        spinP: spinP,
+        spinRotation: state.rotation,
+        radiusFactor: state.radiusFactor,
+        stateAlpha: state.alpha,
+        stretch: state.stretch,
+        sizeFactor: state.sizeFactor,
+      };
+    }
+    return {
+      phase: core.idleOrbitPhase(elapsedSince(orbitEpoch, now)),
+      spinP: 0,
+      spinRotation: 0,
+      radiusFactor: 1,
+      stateAlpha: 1,
+      stretch: 1,
+      sizeFactor: 1,
+    };
+  }
+
+  // One letter's orbit position this frame. Gravity grabs letters
+  // one by one, in random order: each resists, stretches toward the
+  // center, then is dragged in while the rest keep orbiting.
+  function letterOrbit(l, state) {
+    const cap = spinning ? core.captureStateAt(state.spinP, l.capture) : null;
+    const pull = cap ? cap.pull : 0;
+    // One orbit line, one speed — seamless from idle revolution
+    // into the spin; a captured letter whips harder as it falls.
+    const ringSpeed = 1;
+    const phi = state.phase + l.delta + state.spinRotation * ringSpeed
+      + pull * pull * 2.4;
+    return { cap: cap, pull: pull, ringSpeed: ringSpeed, phi: phi };
+  }
+
+  // Ellipse-angle intervals where first-ring letters replace the
+  // gold line. Each letter gaps only its own wording space; the
+  // remaining arc keeps the gold line, and the gaps revolve with
+  // the letters. As gravity pulls a letter off the line, its gap
+  // closes and the gold line restores behind it.
+  function computeDiscGaps(now) {
+    if (!orbitLetters.length || reducedMotion) return [];
+    const state = orbitFrameState(now);
+    const gaps = [];
+    for (const l of orbitLetters) {
+      if (l.ringIndex !== 0) continue; // extra rings sit off the line
+      const lo = letterOrbit(l, state);
+      if (lo.cap && lo.cap.swallowed) continue;
+      const occupancy = (1 - lo.pull) * (1 - 0.55 * state.spinP * state.spinP);
+      if (occupancy <= 0.02) continue;
+      const centerOffset = (l.deltaStart + l.deltaEnd) / 2;
+      const halfWidth = ((l.deltaEnd - l.deltaStart) / 2) * occupancy;
+      const centerPhi = state.phase + centerOffset
+        + state.spinRotation * lo.ringSpeed + lo.pull * lo.pull * 2.4;
+      // Orbit phi -> canvas ellipse angle: theta = PI/2 - phi.
+      gaps.push([
+        Math.PI / 2 - (centerPhi + halfWidth),
+        Math.PI / 2 - (centerPhi - halfWidth),
+      ]);
+    }
+    return gaps;
+  }
+
+  // Draw one depth pass of the orbiting letters. behindPass=true
+  // draws letters on the far side (before the sphere, so it occludes
+  // them); false draws the near side over the disc.
+  function drawOrbitLetters(now, c, behindPass) {
+    if (!orbitLetters.length || reducedMotion) return;
+    const state = orbitFrameState(now);
+    const radiusFactor = state.radiusFactor;
+    const stateAlpha = state.stateAlpha;
+    const stretch = state.stretch;
+    const sizeFactor = state.sizeFactor;
+    const baseRx = orbitBaseRx(c);
+    const baseRy = c.r * DISC_ORBIT_RY; // exactly the disc line
+    const cosTilt = Math.cos(HOLE_TILT);
+    const sinTilt = Math.sin(HOLE_TILT);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const l of orbitLetters) {
+      const lo = letterOrbit(l, state);
+      const cap = lo.cap;
+      if (cap && cap.swallowed) continue;
+      const pull = lo.pull;
+      const phi = lo.phi;
+      const letterRadius = radiusFactor * (1 - pull * 0.97);
+      const rx = baseRx * letterRadius;
+      const ry = baseRy * letterRadius;
+      const pt = core.globeOrbitPoint(phi, rx, ry);
+      if (pt.behind !== behindPass) continue;
+      // Letters swallowed by the sphere on the far side vanish;
+      // near-side letters fall across its face into the center.
+      // Same center offset as the gold line the letter sits on;
+      // the offset shrinks with the letter as gravity pulls it in.
+      const ptY = pt.y + (c.r * DISC_ORBIT_Y + (l.ringOffset || 0)) * letterRadius;
+      const x = c.x + pt.x * cosTilt - ptY * sinTilt;
+      const y = c.y + pt.x * sinTilt + ptY * cosTilt;
+      ctx.save();
+      ctx.translate(x, y);
+      // Mostly upright so the phrase reads as a line of words;
+      // a hint of the globe tilt remains at the limbs.
+      ctx.rotate(pt.rotation * 0.10 + HOLE_TILT);
+      // Captured letters elongate radially, dragged toward the
+      // center of gravity; orbiting letters only smear slightly
+      // with the spin speed.
+      if (pull > 0) ctx.scale(1, cap.stretch);
+      else ctx.scale(stretch, 1);
+      ctx.globalAlpha = pt.alpha * stateAlpha * (cap ? cap.alpha : 1);
+      ctx.fillStyle = '#ffffff';
+      if (!pt.behind && orbitLetters.length < 140) {
+        ctx.shadowColor = 'rgba(255,255,255,0.35)';
+        ctx.shadowBlur = 6;
+      }
+      ctx.font = ORBIT_FONT_WEIGHT + ' ' +
+        Math.max(4, l.size * pt.scale * sizeFactor * (1 - pull * 0.45)) + 'px ' +
+        ORBIT_FONT_FAMILY;
+      ctx.fillText(l.ch, 0, 0);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function startBlast(now) {
+    clearOrbit();
+    blastStart = now;
+    blastActive = true;
+    const rand = core.mulberry32(core.seedFromText(releaseText || 'void'));
+    blastParticles = [];
+    for (let i = 0; i < 280; i++) {
+      const a = rand() * Math.PI * 2;
+      const v = 60 + rand() * 340;
+      blastParticles.push({
+        a: a, v: v,
+        size: 0.7 + rand() * 2.1,
+        grey: 150 + Math.floor(rand() * 105),
+        delay: rand() * 0.12,
+      });
+    }
+    // Low thump under the flash of light.
+    tone(46, 1.2, 0.16, 0);
+    tone(92, 0.8, 0.07, 0.02);
+    tone(523, 0.5, 0.03, 0);
+    announce('Released. Now breathe with the circle.');
+  }
+
+  function drawBlast(now, c) {
+    const q = Math.min(1, elapsedSince(blastStart, now) / core.BLAST_MS);
+    const eased = core.easeOutCubic(q);
+    // Flash of light: sudden and bright after the darkness, then gone.
+    const flash = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r * 3.4);
+    flash.addColorStop(0, 'rgba(255,255,255,' + (0.92 * Math.pow(1 - q, 1.6)).toFixed(3) + ')');
+    flash.addColorStop(0.35, 'rgba(255,255,255,' + (0.45 * (1 - q)).toFixed(3) + ')');
+    flash.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = flash;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.r * 3.4, 0, Math.PI * 2);
+    ctx.fill();
+    // Expanding ring.
+    ctx.strokeStyle = 'rgba(245,245,245,' + (0.7 * (1 - q)).toFixed(3) + ')';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 10 + eased * c.w * 0.52, 0, Math.PI * 2);
+    ctx.stroke();
+    // Burst particles.
+    const secs = (core.BLAST_MS / 1000) * q;
+    for (const p of blastParticles) {
+      const local = Math.max(0, secs - p.delay * (core.BLAST_MS / 1000));
+      const dist = p.v * local * (1 - 0.35 * q);
+      ctx.globalAlpha = Math.max(0, 1 - q) * 0.95;
+      ctx.fillStyle = 'rgb(' + p.grey + ',' + p.grey + ',' + p.grey + ')';
+      ctx.beginPath();
+      ctx.arc(c.x + Math.cos(p.a) * dist, c.y + Math.sin(p.a) * dist, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    return q;
   }
 
   function frame(now) {
     ctx.clearRect(0, 0, viewW, viewH);
     drawStars(now);
-    if (particles.length) {
-      const t = Math.min(1, elapsedSince(dissolveStart, now) / dissolveMs);
-      for (const p of particles) {
-        const pos = core.particleAt(p, t, dissolveMs);
-        if (pos.alpha <= 0) continue;
-        ctx.globalAlpha = pos.alpha;
-        ctx.fillStyle = '#c7d2fe';
-        ctx.beginPath();
-        ctx.arc(pos.x, pos.y, Math.max(0.3, pos.size), 0, Math.PI * 2);
-        ctx.fill();
+    // The gold line never disappears: letters replace only their
+    // own segment of it, the remaining arc stays gold, and the
+    // gaps revolve around the hole together with the words.
+    const discGaps = computeDiscGaps(now);
+    const spinP = spinning
+      ? Math.min(1, elapsedSince(spinStart, now) / core.SPIN_MS) : 0;
+    const c = holeCenter();
+    drawHoleBack(c, now, spinP, discGaps);
+    drawOrbitLetters(now, c, true); // far side, occluded by the sphere
+    drawHoleFront(c, now, spinP, discGaps);
+    drawOrbitLetters(now, c, false); // near side, over the disc
+    if (spinning && spinP >= 1) {
+      // Every letter is inside. All light dies for a beat…
+      spinning = false;
+      darkStart = now;
+      orbitLetters = [];
+    } else if (darkStart) {
+      const darkP = elapsedSince(darkStart, now) / core.DARK_MS;
+      if (darkP >= 1) {
+        darkStart = 0;
+        // …then suddenly, a blast of light.
+        startBlast(now);
+      } else {
+        // Darkness falls fast and holds: stars, disc and glow die.
+        const alpha = Math.min(0.97, darkP * 3.2);
+        ctx.fillStyle = 'rgba(0,0,0,' + alpha.toFixed(3) + ')';
+        ctx.fillRect(0, 0, viewW, viewH);
       }
-      ctx.globalAlpha = 1;
-      if (t >= 1) {
-        particles = [];
+    } else if (blastActive) {
+      const q = drawBlast(now, c);
+      if (q >= 1) {
+        blastActive = false;
+        blastParticles = [];
         startBreathing();
       }
     }
@@ -393,9 +840,11 @@
 
   /* ---------- breathing sequence ---------- */
   function startBreathing() {
+    clearOrbit();
     clearStageText();
     // The worry has dissolved; drop every reference to its text.
-    dissolveText = '';
+    releaseText = '';
+    stageText.style.visibility = 'hidden';
     breathWrap.hidden = false;
     announce('Now breathe with the circle.');
     const total = core.totalBreathMs();
@@ -421,8 +870,9 @@
   }
 
   function finishRelease() {
-    dissolveText = '';
+    releaseText = '';
     breathWrap.hidden = true;
+    stageText.style.visibility = '';
     closingLine.textContent = core.closingAt(closingIndex);
     closingIndex = core.nextIndex(closingIndex, core.CLOSING_LINES.length);
     promptIndex = core.nextIndex(promptIndex, core.PROMPTS.length);
@@ -444,8 +894,6 @@
     releaseBtn.disabled = true;
     closingLine.textContent = '';
     ensureAudio();
-    tone(440, 1.2, 0.04, 0);
-    tone(554, 1.4, 0.025, 0.15);
 
     const stats = core.recordRelease(loadStats(), todayKey());
     saveStats(stats);
@@ -453,32 +901,99 @@
     // Screen readers get a generic announcement — never the worry itself.
     announce('Releasing your worry…');
 
-    // One fit, computed from the stage area, sizes the on-screen text
-    // and (below) the particle sampling identically — same font size,
-    // same line breaks, same block height — so the worry does not jump
-    // when it converts to particles.
-    activeFit = computeStageFit(text);
-    stageTextValue = text;
-    renderStageText(activeFit);
     if (reducedMotion) {
+      // No orbit, no blast: static words, a gentle fade, then breathing.
+      activeFit = computeStageFit(text);
+      stageTextValue = text;
+      stageText.style.visibility = '';
+      renderStageText(activeFit);
       requestAnimationFrame(function () { stageText.classList.add('fading'); });
       setTimeout(startBreathing, 1100);
       return;
     }
-    // Let the text paint, then sample it into particles. The text
-    // node empties but its fitted box stays reserved, holding the
-    // stage open at exactly the block's size while it dissolves.
-    dissolveText = text;
-    requestAnimationFrame(function () {
-      const points = sampleTextPoints(text, activeFit);
-      stageText.textContent = '';
-      stageTextValue = '';
-      particles = core.createParticles(points, core.seedFromText(text));
-      dissolveMs = core.dissolveDurationMs(text);
-      dissolveStart = performance.now();
-      if (!particles.length) startBreathing();
-    });
+    releaseText = text;
+    // The words are already revolving around the globe; Enter lets
+    // gravity win. The orbit spins faster and faster for 6.5 seconds
+    // while letters are grabbed one by one — random letters here and
+    // there, resisting, stretching, dragged into the center — then
+    // darkness, then a blast of light.
+    spinPhase0 = orbitText ? currentOrbitPhase(performance.now()) : 0;
+    orbitText = text;
+    buildOrbitLetters(text);
+    const plan = core.capturePlan(orbitLetters.length, core.seedFromText(text));
+    orbitLetters.forEach(function (l, i) { l.capture = plan[i]; });
+    stageText.textContent = '';
+    stageText.style.visibility = 'hidden';
+    stageTextValue = '';
+    spinning = true;
+    spinStart = performance.now();
+    gravityHum();
+    if (!orbitLetters.length) startBreathing();
   }
+
+  // Low gravity hum under the spin, if sound is on: deep and a
+  // little louder than the soft tones, rising in pitch and weight
+  // as the orbit accelerates, cut to silence when the light dies.
+  function gravityHum() {
+    if (!soundOn || !audioCtx || audioCtx.state !== 'running') return;
+    const t0 = audioCtx.currentTime;
+    const spinSec = core.SPIN_MS / 1000;
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(0.07, t0 + 0.8);
+    gain.gain.linearRampToValueAtTime(0.14, t0 + spinSec - 0.5);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + spinSec + 0.05);
+    gain.connect(audioCtx.destination);
+    const partials = [
+      { from: 38, to: 84, level: 1 },
+      { from: 57, to: 126, level: 0.45 },
+      { from: 76, to: 168, level: 0.18 },
+    ];
+    for (const part of partials) {
+      const osc = audioCtx.createOscillator();
+      const partGain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(part.from, t0);
+      osc.frequency.exponentialRampToValueAtTime(part.to, t0 + spinSec);
+      partGain.gain.value = part.level;
+      osc.connect(partGain);
+      partGain.connect(gain);
+      osc.start(t0);
+      osc.stop(t0 + spinSec + 0.1);
+    }
+  }
+
+  // Live orbit: every character typed joins the words revolving
+  // around the black hole like around a globe — across the front,
+  // around the sides, behind the sphere, and back. The revolution
+  // never stops and never resets while typing: new words join the
+  // orbit already in motion, seamlessly.
+  input.addEventListener('input', function () {
+    if (busy) return;
+    const text = input.value.replace(/\s+/g, ' ').trimStart();
+    if (!text.trim()) {
+      clearOrbit();
+      clearStageText();
+      stageText.style.visibility = '';
+      return;
+    }
+    if (reducedMotion) {
+      // Static text, no orbit.
+      stageTextValue = text;
+      activeFit = computeStageFit(text);
+      renderStageText(activeFit);
+      return;
+    }
+    const wasRevolving = orbitText.length > 0;
+    orbitText = text;
+    buildOrbitLetters(text);
+    // Only the very first letters start the clock (front-center);
+    // after that the phase is untouched, so typing more words does
+    // not freeze, reset, or jump the revolution.
+    if (!wasRevolving) orbitEpoch = performance.now();
+    stageText.textContent = '';
+    stageText.style.visibility = 'hidden';
+  });
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
