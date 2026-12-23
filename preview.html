@@ -1645,7 +1645,7 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     'What do you want to call into your life?',
     'Whisper it here. No one else will read it.',
   ];
-  const MANIFEST_SEND_MS = 13000; // gentle send, matching Release timing
+  const MANIFEST_SEND_MS = 16500; // longer star-birth: strong emotion needs the wait
   const MANIFEST_REVEAL_WORDS = ['Universe', 'heard', 'you'];
 
   function manifestPromptAt(index) {
@@ -1657,9 +1657,12 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
   /**
    * One-by-one lift plan for `count` letters, mirroring capturePlan's
    * organic stagger (random order, here and there) but for rising:
-   * first lift ~2% in, last ~44%, each letter takes ~13-18% of the
-   * send to rise and become a star — all risen by ~62%, leaving the
-   * rest of the send for the converge/burst climax.
+   * stars are born slowly — one, then two, gradually building
+   * (start times ease in, so early births are sparse) — first
+   * ~1.5% in, last ~54%, each letter takes ~10-14% of the send
+   * to become a star, all stars by ~68%. Each letter travels to
+   * its own place in EVERY direction — above and below the
+   * orbit, all around the hole — before the converge climax.
    */
   function liftPlan(count, seed) {
     const n = Math.max(0, Math.floor(count) || 0);
@@ -1674,11 +1677,21 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     const plan = new Array(n);
     for (let rank = 0; rank < n; rank++) {
       const spread = n === 1 ? 0.35 : rank / (n - 1);
-      const jitter = (rand() - 0.5) * (0.7 / Math.max(8, n));
+      const jitter = (rand() - 0.5) * (0.5 / Math.max(8, n));
+      // Golden-angle directions by birth rank (+ jitter): stars
+      // fill every direction evenly — above, below, all around —
+      // never only above the orbit.
+      const angle = rank * 2.399963 + (rand() - 0.5) * 0.7;
+      const dist = 1.15 + rand() * 1.15;
       plan[order[rank]] = {
-        start: Math.min(0.46, Math.max(0.02, 0.02 + 0.42 * spread + jitter)),
-        duration: 0.13 + rand() * 0.05,
-        // Each letter drifts to its own place among the stars.
+        // Ease-in birth curve: one star, then two, then more —
+        // sparse at first, gradually building. Make them wait.
+        start: Math.min(0.54, Math.max(0.015,
+          0.015 + 0.525 * Math.pow(spread, 0.62) + jitter)),
+        duration: 0.10 + rand() * 0.04,
+        // Each letter's own star place, in hole radii from center.
+        starDx: Math.cos(angle) * dist * 1.25,
+        starDy: Math.sin(angle) * dist * 0.92,
         driftX: (rand() - 0.5) * 1.6,
         rise: 0.75 + rand() * 0.65,
         twinkle: rand() * Math.PI * 2,
@@ -1707,14 +1720,16 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     };
   }
 
-  // Climax beats inside the 13s send, as fractions of progress:
-  // letters lift (0-.62), accelerate upward and converge into one
-  // bright star above the hole (.50-.78), the star bursts like a
-  // dawn supernova (.78-1: flash, expanding ring, streaks), and
-  // the scattered stars settle twinkling (.86-1) into Ready.
-  const MANIFEST_CONVERGE_START = 0.50;
-  const MANIFEST_BURST_AT = 0.78;
-  const MANIFEST_SETTLE_START = 0.86;
+  // Climax beats inside the 16.5s send, as fractions of progress:
+  // letters are born as stars one by one in every direction
+  // (0-.68, sparse then building), accelerate and converge into
+  // one bright star above the hole (.58-.82), the star bursts
+  // like a dawn supernova (.82-1: flash, expanding ring,
+  // streaks), and the scattered stars are born again slowly,
+  // one then two then many, all around (.88-1), into Ready.
+  const MANIFEST_CONVERGE_START = 0.58;
+  const MANIFEST_BURST_AT = 0.82;
+  const MANIFEST_SETTLE_START = 0.88;
 
   /**
    * Manifest send state at normalized progress p: the orbit keeps
@@ -1732,13 +1747,14 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
         / (MANIFEST_BURST_AT - MANIFEST_CONVERGE_START)));
     const burstQ = Math.min(1, Math.max(0,
       (x - MANIFEST_BURST_AT) / (1 - MANIFEST_BURST_AT)));
-    const settle = easeOutCubic(Math.min(1, Math.max(0,
-      (x - MANIFEST_SETTLE_START) / (1 - MANIFEST_SETTLE_START))));
+    const settleRaw = Math.min(1, Math.max(0,
+      (x - MANIFEST_SETTLE_START) / (1 - MANIFEST_SETTLE_START)));
+    const settle = easeOutCubic(settleRaw);
     return {
       // Calm revolution continues at typing speed throughout.
       rotation: (Math.PI * 2 * MANIFEST_SEND_MS / ORBIT_PERIOD_MS) * x,
       // Dawn: arch/glow brightening from mid-send, full at burst.
-      dawn: Math.min(1, Math.pow(Math.max(0, (x - 0.40) / 0.45), 1.5)),
+      dawn: Math.min(1, Math.pow(Math.max(0, (x - 0.48) / 0.42), 1.5)),
       bloom: easeOutCubic(Math.max(0, (x - 0.25) / 0.75)),
       convergeRaw: convergeRaw,
       // Ease-in: letters accelerate upward into the star point.
@@ -1749,29 +1765,38 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
         : Math.min(1, burstQ / 0.14) * Math.pow(1 - burstQ, 1.6),
       ring: easeOutCubic(burstQ),
       settle: settle,
+      settleRaw: settleRaw,
     };
   }
 
   /**
    * Deterministic scatter plan for the stars the burst leaves
-   * behind: each star gets a resting place in the upper sky
-   * (normalized offsets from the burst point, in hole radii),
-   * a size and a twinkle phase. Same seed, same sky.
+   * behind: each star gets a resting place in EVERY direction
+   * around the hole — above and below the orbit alike
+   * (normalized offsets from the hole center, in hole radii),
+   * a size, a twinkle phase, and a birth moment: stars appear
+   * slowly, one then two then many (birth eases in), never all
+   * at once. Same seed, same sky.
    */
   function manifestStarPlan(count, seed) {
     const n = Math.max(0, Math.floor(count) || 0);
     const rand = mulberry32(seed == null ? 1 : seed);
     const plan = [];
     for (let i = 0; i < n; i++) {
-      const angle = rand() * Math.PI * 2;
-      const dist = 0.7 + Math.pow(rand(), 0.7) * 3.1;
+      // Golden angle + jitter: even coverage all around, while
+      // birth order stays i — direction and birth are decoupled,
+      // so early stars already appear above AND below.
+      const angle = i * 2.399963 + (rand() - 0.5) * 0.9;
+      const dist = 0.85 + Math.pow(rand(), 0.75) * 2.35;
+      const rank = n === 1 ? 0 : i / (n - 1);
       plan.push({
-        dx: Math.cos(angle) * dist,
-        // Bias upward: the wish's stars live above the hole.
-        dy: Math.sin(angle) * dist * 0.62 - 0.35 - rand() * 0.8,
+        dx: Math.cos(angle) * dist * 1.18,
+        dy: Math.sin(angle) * dist * 0.88,
         size: 0.7 + rand() * 1.7,
         twinkle: rand() * Math.PI * 2,
         warm: rand() < 0.45,
+        // One star, then two, gradually building: sparse first.
+        birth: Math.pow(rank, 0.58) * 0.82,
       });
     }
     return plan;
@@ -3759,19 +3784,19 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
 
   // Rising tones under the send: an ascending shimmer as letters
   // lift, tightening as they converge, then a warm climax chord
-  // at the burst (0.78 of the 13s send = ~10.1s) that decays into
+  // at the burst (0.82 of the 16.5s send = ~13.5s) that decays into
   // the settle. Same loud, phone-audible mix as Release.
   function manifestTones() {
     if (!soundOn || !audioCtx || document.hidden) return;
     const notes = [262, 330, 392, 494, 587, 784];
     notes.forEach(function (freq, i) {
-      tone(freq, 3.0, 0.20, i * 1.45);
-      tone(freq * 2, 2.2, 0.07, i * 1.45);
+      tone(freq, 3.4, 0.20, i * 1.85);
+      tone(freq * 2, 2.4, 0.07, i * 1.85);
     });
     // Converge: the shimmer gathers upward, faster and brighter.
-    tone(880, 1.6, 0.13, 8.4);
-    tone(1046, 1.5, 0.13, 9.1);
-    tone(1318, 1.3, 0.11, 9.7);
+    tone(880, 1.6, 0.13, 10.8);
+    tone(1046, 1.5, 0.13, 11.8);
+    tone(1318, 1.3, 0.11, 12.7);
     // Burst climax: warm low swell under a bright chord, then a
     // long shimmer decay while the stars settle.
     const burstAt = core.MANIFEST_SEND_MS * core.MANIFEST_BURST_AT / 1000;
@@ -3901,14 +3926,18 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
       const ptY = pt.y + c.r * DISC_ORBIT_Y;
       let x = c.x + pt.x * cosTilt - ptY * sinTilt;
       let y = c.y + pt.x * sinTilt + ptY * cosTilt;
-      // Rise: up and gently outward, each letter to its own star.
-      const risePx = ls.lift * (l.lift ? l.lift.rise : 1) * c.r * 2.1;
-      x += ls.lift * (l.lift ? l.lift.driftX : 0) * c.r * 0.55
-        + Math.sign(pt.x || 1) * ls.lift * c.r * 0.35;
-      y -= risePx;
+      // Star birth: each letter travels to its own star place in
+      // every direction — above AND below the orbit, all around
+      // the hole — becoming a star there, one by one.
+      if (l.lift && typeof l.lift.starDx === 'number') {
+        const tx = c.x + l.lift.starDx * c.r;
+        const ty = c.y + l.lift.starDy * c.r;
+        x += (tx - x) * ls.lift;
+        y += (ty - y) * ls.lift;
+      }
       // Converge: staggered by lift order, accelerating (ease-in)
       // into the star point above the hole.
-      const stagger = l.lift ? Math.min(1, l.lift.start / 0.46) : 0;
+      const stagger = l.lift ? Math.min(1, l.lift.start / 0.54) : 0;
       const convRaw = Math.min(1, Math.max(0,
         (state.convergeRaw - stagger * 0.15) / 0.85));
       const conv = convRaw * convRaw * convRaw;
@@ -4105,20 +4134,26 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
       }
       ctx.globalAlpha = 1;
     }
-    // Settled stars: the wish remains in the sky, twinkling,
-    // with its bright star still shining above the hole.
+    // Settled stars: born slowly after the burst — one, then
+    // two, gradually building, in every direction above and
+    // below the orbit — twinkling, with its bright star still
+    // shining above the hole.
     if (state.settle > 0.01) {
       for (const star of manifestSettleStars) {
-        const x = Math.min(viewW - 4, Math.max(4, sp.x + star.dx * c.r));
-        const y = Math.min(viewH - 4, Math.max(4, sp.y + star.dy * c.r));
+        const born = Math.min(1, Math.max(0,
+          ((state.settleRaw || 0) - (star.birth || 0)) / 0.18));
+        if (born <= 0) continue;
+        const bornEase = born * born * (3 - 2 * born);
+        const x = Math.min(viewW - 4, Math.max(4, c.x + star.dx * c.r));
+        const y = Math.min(viewH - 4, Math.max(4, c.y + star.dy * c.r));
         const twinkle = 0.65 + 0.35 * Math.sin(star.twinkle + now * 0.0022);
         ctx.save();
-        ctx.globalAlpha = state.settle * twinkle;
+        ctx.globalAlpha = bornEase * twinkle;
         ctx.fillStyle = star.warm ? '#fff3da' : '#ffffff';
         ctx.shadowColor = 'rgba(255,236,200,0.85)';
         ctx.shadowBlur = 7;
         ctx.beginPath();
-        ctx.arc(x, y, star.size, 0, Math.PI * 2);
+        ctx.arc(x, y, star.size * (0.4 + 0.6 * bornEase), 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
