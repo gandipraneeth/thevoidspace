@@ -181,7 +181,14 @@ h1 {
 .breath-lungs {
   width: min(310px, 80vw);
   height: auto;
-  transform-origin: 50% 55%;
+}
+/* Throat (trachea + bronchi) stays in place; only the lung
+   bodies expand, anchored at their top edge so they grow
+   downward/outward below the fixed throat. JS scales this
+   group, never the whole graphic. */
+.lung-expand {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
   will-change: transform;
 }
 /* Bright hologram outline beneath the black-lined bodies. Glow
@@ -208,7 +215,20 @@ h1 {
   stroke-linejoin: round;
 }
 .lung-trachea { stroke-width: 2.6; }
-.lung-tree { stroke: rgba(229,229,229,0.78); stroke-width: 2; }
+/* Inner bronchial trees: bright core lines over a wide soft
+   halo copy. The halo opacity is driven by --lung-tree-glow
+   from JS with the same eased breath fullness as the scale —
+   clearly glowing at full inhale, soft on the exhale.
+   Opacity only, no CSS filters (Android reliability). */
+.lung-tree-glow {
+  fill: none;
+  stroke: rgba(255,255,255,0.95);
+  stroke-width: 7.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: var(--lung-tree-glow, 0.16);
+}
+.lung-tree { stroke: rgba(255,255,255,0.98); stroke-width: 2.6; }
 .lung-scan {
   fill: none;
   stroke: rgba(255,255,255,0.20);
@@ -404,7 +424,7 @@ body.breathing-focus .closing {
 
 @media (prefers-reduced-motion: reduce) {
   .stage-text { transition: opacity 0.9s ease; }
-  .breath-lungs { will-change: auto; }
+  .lung-expand { will-change: auto; }
   .site-header, .site-footer, .eyebrow, h1,
   #worryForm, .hint, .stats, .release-message, .closing {
     transition: none;
@@ -419,5 +439,430 @@ body.breathing-focus .closing {
   .lung-body { fill: Canvas; stroke: CanvasText; }
   .lung-halo { stroke: CanvasText; opacity: 1; }
   .lung-line, .lung-tree { stroke: CanvasText; }
-  .lung-scan { display: none; }
+  .lung-scan, .lung-tree-glow { display: none; }
+}
+
+/* Breathing reveal (additive): Release "Let it go" and Manifest
+   "Universe heard you" share one line, position and style.
+   Words start invisible and glow in one per completed breath. */
+.breath-reveal {
+  margin: 0;
+  position: relative;
+  z-index: 6;
+  font-size: clamp(1.35rem, 5vw, 1.8rem);
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  text-shadow: 0 0 22px rgba(255, 236, 200, 0.55), 0 2px 10px #000;
+}
+.breath-reveal[hidden] { display: none; }
+.breath-reveal .reveal-word { opacity: 0; }
+
+/* Manifest entry: one quiet link under the hint; header untouched. */
+/* Zero-layout overlay: the mode links sit in the closing
+   line's reserved slot and add no height, so the original
+   typing frame (stage, form, hint, stats) keeps its exact
+   live placement. When a closing line is showing it owns
+   the slot and the links step aside until typing resumes. */
+.mode-row { margin: 6px 0 -50px; position: relative; z-index: 2; }
+body:has(.closing:not(:empty)) .mode-row { opacity: 0; pointer-events: none; }
+.mode-link {
+  background: none;
+  border: 0;
+  min-height: 44px;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.mode-link:hover { color: var(--ink); }
+.mode-link:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+body.breathing-focus .mode-row { opacity: 0.38; }
+.mode-row { transition: opacity 1.2s ease; }
+/* Breathing composition (scoped to a reveal being shown): lungs,
+   then breathe cue below them, count, reveal line. The
+   whole stack is shifted down so the lungs sit in the
+   middle of the frame, not up at the top; transform only,
+   no layout/architecture change. Margin under the lungs
+   clears their inhale expansion (scale 1.22 downward). */
+.breath-wrap:has(.breath-reveal:not([hidden])) {
+  gap: 0;
+  transform: translateY(36px);
+}
+.breath-wrap:has(.breath-reveal:not([hidden])) .breath-lungs {
+  width: min(230px, 68vw);
+  margin-bottom: 38px;
+}
+.breath-wrap:has(.breath-reveal:not([hidden])) .breath-label { margin: 0; }
+.breath-wrap:has(.breath-reveal:not([hidden])) .breath-cycle { margin-top: 6px; }
+.breath-wrap:has(.breath-reveal:not([hidden])) .breath-reveal {
+  margin-top: 14px;
+  text-align: center;
+}
+@media (max-width: 360px) {
+  .breath-wrap:has(.breath-reveal:not([hidden])) { transform: translateY(28px); }
+  .breath-wrap:has(.breath-reveal:not([hidden])) .breath-lungs {
+    width: min(200px, 64vw);
+    margin-bottom: 34px;
+  }
+  .breath-wrap:has(.breath-reveal:not([hidden])) .breath-cycle { margin-top: 4px; }
+  .breath-wrap:has(.breath-reveal:not([hidden])) .breath-reveal { margin-top: 10px; }
+}
+
+/* Manifest lungs brighten with the breath: JS drives
+   --lung-line (and --lung-glow for the halo) from the same
+   eased fullness as the scale, so linework glows brighter on
+   the inhale and settles softer on the exhale. Opacity only —
+   no CSS filters, which failed on a real phone. Scoped to
+   Manifest breathing; Release linework is unchanged. */
+.breath-wrap:has(#manifestReveal:not([hidden])) .lung-expand .lung-line {
+  opacity: var(--lung-line, 0.6);
+}
+.breath-wrap:has(#manifestReveal:not([hidden])) .lung-expand .lung-tree {
+  opacity: var(--lung-line, 0.6);
+}
+.breath-wrap:has(#manifestReveal:not([hidden])) .lung-expand .lung-scan {
+  opacity: calc(var(--lung-line, 0.6) * 0.45);
+}
+
+/* Opening choice (additive plugin): full-screen baked blur
+   over the Void (canvas pixels, see app.js — no CSS filter),
+   heading and two stacked options sharp above it:
+   Release a worry, then Manifest, up/down — never side by
+   side. Existing Release and Manifest flows are untouched;
+   this layer only shows/hides them. Black/white/grey only. */
+.choice-row { display: none; }
+body.choosing .choice-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: min(340px, 100%);
+  margin: 22px auto 0;
+  gap: 14px;
+  position: relative;
+  top: -124px; /* pair sits in the middle of the screen */
+  animation: choiceIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+body.choosing #worryForm,
+body.choosing .hint,
+body.choosing .mode-row,
+body.choosing .closing,
+body.choosing .stats,
+body.choosing .release-message,
+body.choosing .ios-hint { display: none; }
+/* The blurred Void owns the screen; chrome recedes. */
+body.choosing .site-header,
+body.choosing .site-footer { opacity: 0.55; }
+body.choosing .eyebrow,
+body.choosing h1 {
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9), 0 0 34px rgba(0, 0, 0, 0.75);
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+.choice-btn {
+  flex: none;
+  width: 100%;
+  min-height: 72px;
+  display: grid;
+  place-content: center;
+  gap: 3px;
+  padding: 15px 18px;
+  background: rgba(10, 10, 10, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.32); /* slim, non-color */
+  border-radius: 22px;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.25s ease, background 0.25s ease, transform 0.25s ease;
+}
+.choice-btn:hover {
+  border-color: rgba(255, 255, 255, 0.65);
+  background: rgba(23, 23, 23, 0.78);
+  transform: translateY(-1px);
+}
+.choice-btn:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+.choice-title { font-size: 1.05rem; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
+.choice-sub { font-size: 0.86rem; font-weight: 300; color: #c9c9c9; }
+.mode-sep { color: var(--faint); }
+@keyframes choiceIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+/* Leaving the opening: the tapped option grows, its border
+   thickens bright white, and its word lifts and spreads into
+   the orbit line as the baked blur fades out over the
+   sharpening Void. The other option and heading melt away.
+   Transform/opacity only — no layout or architecture change. */
+body.choice-leaving .eyebrow,
+body.choice-leaving h1 {
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+}
+body.choice-leaving .choice-btn { pointer-events: none; }
+body.choice-leaving .choice-btn:not(.choice-selected) {
+  opacity: 0;
+  transform: translateY(10px) scale(0.97);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+body.choice-leaving .choice-btn.choice-selected {
+  position: relative;
+  z-index: 3;
+  animation: choiceGrowMerge 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+body.choice-leaving .choice-selected .choice-title {
+  animation: choiceWordMerge 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+body.choice-leaving .choice-selected .choice-sub {
+  animation: choiceSubFade 0.45s ease both;
+}
+@keyframes choiceGrowMerge {
+  0% {
+    transform: scale(1);
+    border-color: rgba(255, 255, 255, 0.32);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+    opacity: 1;
+  }
+  34% {
+    transform: scale(1.07);
+    border-color: #ffffff;
+    box-shadow: inset 0 0 0 1.5px #ffffff,
+      0 0 34px rgba(255, 255, 255, 0.28), 0 18px 44px rgba(0, 0, 0, 0.45);
+    opacity: 1;
+  }
+  62% {
+    transform: scale(1.1);
+    border-color: #ffffff;
+    box-shadow: inset 0 0 0 1.5px #ffffff,
+      0 0 38px rgba(255, 255, 255, 0.22), 0 18px 44px rgba(0, 0, 0, 0.45);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.14);
+    border-color: #ffffff;
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0),
+      0 0 44px rgba(255, 255, 255, 0);
+    background: rgba(10, 10, 10, 0);
+    opacity: 0;
+  }
+}
+@keyframes choiceWordMerge {
+  0% { transform: translateY(0) scale(1); letter-spacing: 0.02em; opacity: 1; color: var(--ink); }
+  34% { transform: translateY(-30px) scale(1.06); letter-spacing: 0.14em; opacity: 1; }
+  62% { transform: translateY(-82px) scale(0.98); letter-spacing: 0.28em; opacity: 0.92; }
+  100% {
+    transform: translateY(-128px) scale(0.9);
+    letter-spacing: 0.42em;
+    opacity: 0;
+    color: #f3d9a4; /* dissolves into the gold orbit line */
+  }
+}
+@keyframes choiceSubFade {
+  to { opacity: 0; transform: translateY(6px); }
+}
+/* Entering a mode: the typing frame rises out of the blur. */
+/* Fade only: the typing frame never moves from its original
+   placement during the entry transition. */
+@keyframes voidEnter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+body.entering-mode .eyebrow,
+body.entering-mode h1,
+body.entering-mode #worryForm,
+body.entering-mode .hint,
+body.entering-mode .mode-row,
+body.entering-mode .stats,
+body.entering-mode .release-message {
+  animation: voidEnter 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+body.entering-mode h1 { animation-delay: 0.05s; }
+body.entering-mode #worryForm { animation-delay: 0.12s; }
+body.entering-mode .hint { animation-delay: 0.2s; }
+body.entering-mode .mode-row { animation-delay: 0.26s; }
+body.entering-mode .stats,
+body.entering-mode .release-message { animation-delay: 0.32s; }
+
+/* Breathe pause (both modes): after the sequence, a held line
+   over the blurred void before the lungs appear. */
+.breathe-pause {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0 18px;
+  z-index: 6;
+  pointer-events: none;
+  font-size: clamp(1.55rem, 6vw, 2.15rem);
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  text-shadow: 0 0 26px rgba(255, 236, 200, 0.4), 0 2px 14px #000;
+  animation: breathePauseIn 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.breathe-pause[hidden] { display: none; }
+@keyframes breathePauseIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .choice-btn { transition: none; }
+  .choice-btn:hover { transform: none; }
+  body.choosing .choice-row,
+  body.entering-mode .eyebrow,
+  body.entering-mode h1,
+  body.entering-mode #worryForm,
+  body.entering-mode .hint,
+  body.entering-mode .mode-row,
+  body.entering-mode .stats,
+  body.entering-mode .release-message,
+  .breathe-pause { animation: none; }
+  body.choice-leaving .choice-btn,
+  body.choice-leaving .choice-selected .choice-title,
+  body.choice-leaving .choice-selected .choice-sub,
+  body.choice-leaving .eyebrow,
+  body.choice-leaving h1 { transition: none; animation: none; }
+}
+@media (forced-colors: active) {
+  .choice-btn { border-color: ButtonText; }
+}
+
+/* Phone-test fix (2026-12-22): frame-expanding choice transition,
+   Ready gate before breathing, growing reveal finale, then back
+   to the choice screen. Additive overlay layers only. */
+body.choosing .choice-row { z-index: 10; }
+#choiceFrame {
+  position: fixed; z-index: 20; pointer-events: none;
+  border: 1px solid rgba(255,255,255,0.9); border-radius: 22px;
+  box-shadow: 0 0 34px rgba(255,255,255,0.22), inset 0 0 24px rgba(255,255,255,0.05);
+}
+#choiceFrame[hidden], #choiceWord[hidden] { display: none; }
+#choiceWord {
+  position: fixed; z-index: 21; pointer-events: none;
+  transform: translate(-50%, -50%);
+  font-size: 1.05rem; font-weight: 600; letter-spacing: 0.02em;
+  color: #ffffff; white-space: nowrap;
+  text-shadow: 0 2px 14px rgba(0,0,0,0.9);
+}
+body.choice-leaving .choice-btn.choice-selected {
+  animation: none; opacity: 1; background: transparent;
+  border-color: transparent; box-shadow: none;
+}
+body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none; }
+.breathe-pause {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 26px; pointer-events: none;
+}
+.breathe-pause[hidden] { display: none; }
+.breathe-pause-line { margin: 0; }
+.ready-btn {
+  pointer-events: auto; min-height: 54px; min-width: 168px;
+  padding: 14px 38px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.55);
+  background: rgba(10,10,10,0.62); color: #ffffff;
+  font: inherit; font-size: 1rem; font-weight: 600; letter-spacing: 0.08em;
+  cursor: pointer; touch-action: manipulation;
+  box-shadow: 0 18px 44px rgba(0,0,0,0.45);
+  animation: breathePauseIn 1.15s cubic-bezier(0.22,1,0.36,1) both;
+}
+.ready-btn:hover { border-color: #ffffff; background: rgba(23,23,23,0.85); }
+.ready-btn:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+.reveal-finale {
+  position: fixed; inset: 0; z-index: 30; display: grid;
+  place-items: center; padding: 24px; pointer-events: none;
+  background: rgba(0,0,0,0.55);
+}
+.reveal-finale[hidden] { display: none; }
+.reveal-finale.playing { animation: finaleDark 6.5s ease both; }
+.reveal-finale-line {
+  margin: 0; text-align: center; color: #ffffff;
+  font-size: clamp(1.55rem, 7.2vw, 3rem); font-weight: 300; white-space: nowrap;
+  letter-spacing: 0.05em; line-height: 1.2;
+  text-shadow: 0 0 34px rgba(255,236,200,0.55), 0 2px 16px #000;
+}
+.reveal-finale.playing .reveal-finale-line {
+  animation: finaleGrow 6.5s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes finaleDark {
+  0% { background: rgba(0,0,0,0.45); }
+  55% { background: rgba(0,0,0,0.82); }
+  100% { background: rgba(0,0,0,0.96); }
+}
+@keyframes finaleGrow {
+  0% { transform: scale(0.72); letter-spacing: 0.03em; opacity: 0.9; }
+  70% { transform: scale(1.18); letter-spacing: 0.09em; opacity: 1; }
+  100% { transform: scale(1.22); letter-spacing: 0.1em; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ready-btn, .reveal-finale.playing,
+  .reveal-finale.playing .reveal-finale-line { animation: none; }
+  .reveal-finale { background: rgba(0,0,0,0.92); }
+}
+
+/* Manifest finale: "Universe heard you" written by starlight.
+   A star point flies in from the corner and traces each letter;
+   Release keeps the popup word reveal above, unchanged. */
+.star-writing {
+  width: min(94vw, 620px); height: auto; overflow: visible;
+  filter: drop-shadow(0 0 14px rgba(255, 226, 170, 0.35));
+}
+.star-writing[hidden] { display: none; }
+.reveal-finale.playing .star-writing {
+  animation: starFinaleGrow 6.5s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes starFinaleGrow {
+  0% { transform: scale(0.96); }
+  62% { transform: scale(1); }
+  100% { transform: scale(1.07); }
+}
+.star-write-sky circle { fill: #ffffff; opacity: 0.55; }
+.star-write-glow, .star-write-core {
+  fill: none; stroke-linecap: round; stroke-linejoin: round;
+}
+.star-write-glow { stroke: rgba(255, 205, 120, 0.34); stroke-width: 8; }
+.star-write-core { stroke: #fff6df; stroke-width: 3.4; }
+.star-sparkle { fill: #ffe9bb; }
+.star-pen-halo { fill: rgba(255, 214, 140, 0.28); }
+.star-pen-star { fill: #fff3d6; }
+.star-pen-core { fill: #ffffff; }
+.reveal-finale-line.sr-only-line {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal-finale.playing .star-writing { animation: none; }
+}
+
+/* Final polish: sparse stars here and there, full screen up and
+   down around the starlight line — bright enough to clearly see
+   on a phone, gentle twinkle, not a bunch. */
+.finale-sky-star {
+  fill: #fff6df; opacity: 0.95;
+  stroke: rgba(255, 214, 140, 0.55); stroke-width: 2.2;
+  filter: drop-shadow(0 0 5px rgba(255, 226, 170, 0.95));
+  animation: finaleStarTwinkle 4.6s ease-in-out infinite;
+}
+.finale-sky-star:nth-child(3n) { fill: #ffffff; }
+.finale-sky-star:nth-child(4n) { fill: #ffe2a8; }
+@keyframes finaleStarTwinkle {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+/* Release finale: "Let it go" grows, then each letter breaks
+   into small particles scattering word by word, letter by letter. */
+.finale-letter { display: inline-block; will-change: transform, opacity, filter; }
+.finale-particle {
+  position: fixed; z-index: 31; border-radius: 50%; pointer-events: none;
+  background: #fff3d6; box-shadow: 0 0 8px rgba(255, 226, 170, 0.8);
+  will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .finale-sky-star { animation: none; opacity: 0.95; }
 }

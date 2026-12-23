@@ -690,6 +690,222 @@
     return formatCount(total) + ' worries released. That is a lot of lightness.';
   }
 
+  /* ---------- Manifest plugin (additive; Release untouched) ---------- */
+  // The opposite direction of Release: a wish revolves on the same
+  // gold orbit line while typing, then on Enter the letters lift
+  // one by one, accelerate upward and converge into one bright
+  // star above the hole, which bursts like a dawn supernova —
+  // ring, streaks, stars scattering and settling — while the gold
+  // arch brightens. Equal weight to Release's crush/blast, opposite
+  // direction. Then the same hologram-lungs
+  // breathing, with "Universe heard you" revealed one word per
+  // completed breath. Ritual wording only: no promise is made.
+  const MANIFEST_PROMPTS = [
+    'What are you wishing for?',
+    'Say it as if the universe is listening.',
+    'One wish. Speak it plainly.',
+    'What do you want to call into your life?',
+    'Whisper it here. No one else will read it.',
+  ];
+  const MANIFEST_SEND_MS = 16500; // longer star-birth: strong emotion needs the wait
+  const MANIFEST_REVEAL_WORDS = ['Universe', 'heard', 'you'];
+
+  function manifestPromptAt(index) {
+    const i = ((index % MANIFEST_PROMPTS.length) + MANIFEST_PROMPTS.length)
+      % MANIFEST_PROMPTS.length;
+    return MANIFEST_PROMPTS[i];
+  }
+
+  /**
+   * One-by-one lift plan for `count` letters, mirroring capturePlan's
+   * organic stagger (random order, here and there) but for rising:
+   * stars are born slowly — one, then two, gradually building
+   * (start times ease in, so early births are sparse) — first
+   * ~1.5% in, last ~54%, each letter takes ~10-14% of the send
+   * to become a star, all stars by ~68%. Each letter travels to
+   * its own place in EVERY direction — above and below the
+   * orbit, all around the hole — before the converge climax.
+   */
+  function liftPlan(count, seed) {
+    const n = Math.max(0, Math.floor(count) || 0);
+    if (n === 0) return [];
+    const rand = mulberry32(seed == null ? 1 : seed);
+    const order = [];
+    for (let i = 0; i < n; i++) order.push(i);
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      const tmp = order[i]; order[i] = order[j]; order[j] = tmp;
+    }
+    const plan = new Array(n);
+    for (let rank = 0; rank < n; rank++) {
+      const spread = n === 1 ? 0.35 : rank / (n - 1);
+      const jitter = (rand() - 0.5) * (0.5 / Math.max(8, n));
+      // Golden-angle directions by birth rank (+ jitter): stars
+      // fill every direction evenly — above, below, all around —
+      // never only above the orbit.
+      const angle = rank * 2.399963 + (rand() - 0.5) * 0.7;
+      const dist = 1.15 + rand() * 1.15;
+      plan[order[rank]] = {
+        // Ease-in birth curve: one star, then two, then more —
+        // sparse at first, gradually building. Make them wait.
+        start: Math.min(0.54, Math.max(0.015,
+          0.015 + 0.525 * Math.pow(spread, 0.62) + jitter)),
+        duration: 0.10 + rand() * 0.04,
+        // Each letter's own star place, in hole radii from center.
+        starDx: Math.cos(angle) * dist * 1.25,
+        starDy: Math.sin(angle) * dist * 0.92,
+        driftX: (rand() - 0.5) * 1.6,
+        rise: 0.75 + rand() * 0.65,
+        twinkle: rand() * Math.PI * 2,
+      };
+    }
+    return plan;
+  }
+
+  /**
+   * A single letter's lift state at send progress p.
+   * lift 0 = still revolving on the gold line; lift 1 = a star.
+   * The rise eases in gently, then floats; the glyph fades as the
+   * star point takes over (starAlpha), so letters become stars
+   * instead of vanishing.
+   */
+  function liftStateAt(p, lift) {
+    if (!lift) return { lift: 0, glyphAlpha: 1, starAlpha: 0, risen: false };
+    const q = Math.min(1, Math.max(0, (p - lift.start) / lift.duration));
+    if (q <= 0) return { lift: 0, glyphAlpha: 1, starAlpha: 0, risen: false };
+    const eased = easeInOutSine(q);
+    return {
+      lift: eased,
+      glyphAlpha: Math.max(0, 1 - Math.max(0, (q - 0.45) / 0.55)),
+      starAlpha: Math.min(1, Math.max(0, (q - 0.35) / 0.65)),
+      risen: q >= 1,
+    };
+  }
+
+  // Climax beats inside the 16.5s send, as fractions of progress:
+  // letters are born as stars one by one in every direction
+  // (0-.68, sparse then building), accelerate and converge into
+  // one bright star above the hole (.58-.82), the star bursts
+  // like a dawn supernova (.82-1: flash, expanding ring,
+  // streaks), and the scattered stars are born again slowly,
+  // one then two then many, all around (.88-1), into Ready.
+  const MANIFEST_CONVERGE_START = 0.58;
+  const MANIFEST_BURST_AT = 0.82;
+  const MANIFEST_SETTLE_START = 0.88;
+
+  /**
+   * Manifest send state at normalized progress p: the orbit keeps
+   * its calm idle speed while letters lift (no violent spin — this
+   * is sending, not gravity), then converge accelerates them into
+   * the star point, burst is the supernova (burstQ 0..1 across the
+   * final stretch, burstEnvelope its flash bloom/decay), settle
+   * fades the scattered stars in to stay, and dawn brightens the
+   * arch from the converge through the burst.
+   */
+  function manifestSendStateAt(p) {
+    const x = Math.min(1, Math.max(0, p));
+    const convergeRaw = Math.min(1, Math.max(0,
+      (x - MANIFEST_CONVERGE_START)
+        / (MANIFEST_BURST_AT - MANIFEST_CONVERGE_START)));
+    const burstQ = Math.min(1, Math.max(0,
+      (x - MANIFEST_BURST_AT) / (1 - MANIFEST_BURST_AT)));
+    const settleRaw = Math.min(1, Math.max(0,
+      (x - MANIFEST_SETTLE_START) / (1 - MANIFEST_SETTLE_START)));
+    const settle = easeOutCubic(settleRaw);
+    return {
+      // Calm revolution continues at typing speed throughout.
+      rotation: (Math.PI * 2 * MANIFEST_SEND_MS / ORBIT_PERIOD_MS) * x,
+      // Dawn: arch/glow brightening from mid-send, full at burst.
+      dawn: Math.min(1, Math.pow(Math.max(0, (x - 0.48) / 0.42), 1.5)),
+      bloom: easeOutCubic(Math.max(0, (x - 0.25) / 0.75)),
+      convergeRaw: convergeRaw,
+      // Ease-in: letters accelerate upward into the star point.
+      converge: convergeRaw * convergeRaw * convergeRaw,
+      burstQ: burstQ,
+      // Flash blooms fast at the burst, then decays slowly.
+      burstEnvelope: burstQ <= 0 ? 0
+        : Math.min(1, burstQ / 0.14) * Math.pow(1 - burstQ, 1.6),
+      ring: easeOutCubic(burstQ),
+      settle: settle,
+      settleRaw: settleRaw,
+    };
+  }
+
+  /**
+   * Deterministic scatter plan for the stars the burst leaves
+   * behind: each star gets a resting place in EVERY direction
+   * around the hole — above and below the orbit alike
+   * (normalized offsets from the hole center, in hole radii),
+   * a size, a twinkle phase, and a birth moment: stars appear
+   * slowly, one then two then many (birth eases in), never all
+   * at once. Same seed, same sky.
+   */
+  function manifestStarPlan(count, seed) {
+    const n = Math.max(0, Math.floor(count) || 0);
+    const rand = mulberry32(seed == null ? 1 : seed);
+    const plan = [];
+    for (let i = 0; i < n; i++) {
+      // Golden angle + jitter: even coverage all around, while
+      // birth order stays i — direction and birth are decoupled,
+      // so early stars already appear above AND below.
+      const angle = i * 2.399963 + (rand() - 0.5) * 0.9;
+      const dist = 0.85 + Math.pow(rand(), 0.75) * 2.35;
+      const rank = n === 1 ? 0 : i / (n - 1);
+      plan.push({
+        dx: Math.cos(angle) * dist * 1.18,
+        dy: Math.sin(angle) * dist * 0.88,
+        size: 0.7 + rand() * 1.7,
+        twinkle: rand() * Math.PI * 2,
+        warm: rand() < 0.45,
+        // One star, then two, gradually building: sparse first.
+        birth: Math.pow(rank, 0.58) * 0.82,
+      });
+    }
+    return plan;
+  }
+
+  const RELEASE_REVEAL_WORDS = ['Let', 'it', 'go'];
+
+  /**
+   * Breathing reveal, shared by both modes with identical
+   * timing: Release "Let it go" and Manifest "Universe heard
+   * you". The line starts invisible; one word reveals per
+   * completed breath step (breathe in + out = one step):
+   * step 1 word 1, step 2 word 2, step 3 word 3. Each word
+   * fades/glows in over the first ~1.6s after its step
+   * completes and then stays.
+   * Returns per-word opacity in [0,1] plus revealedCount.
+   */
+  function breathRevealAt(revealWords, breathElapsedMs) {
+    const cycleMs = cycleDurationMs();
+    const fadeMs = 1600;
+    const words = revealWords.map(function (word, i) {
+      const revealAt = cycleMs * (i + 1);
+      const t = (breathElapsedMs - revealAt) / fadeMs;
+      return { word: word, opacity: Math.min(1, Math.max(0, t)) };
+    });
+    return {
+      words: words,
+      revealedCount: words.filter(function (w) { return w.opacity > 0; }).length,
+      complete: words.every(function (w) { return w.opacity >= 1; }),
+    };
+  }
+
+  function releaseRevealAt(breathElapsedMs) {
+    return breathRevealAt(RELEASE_REVEAL_WORDS, breathElapsedMs);
+  }
+
+  function manifestRevealAt(breathElapsedMs) {
+    return breathRevealAt(MANIFEST_REVEAL_WORDS, breathElapsedMs);
+  }
+
+  function manifestMessage(total) {
+    if (total <= 1) return 'Your first wish, sent to the universe.';
+    if (total < 10) return formatCount(total) + ' wishes sent here.';
+    if (total < 50) return formatCount(total) + ' wishes spoken into the void.';
+    return formatCount(total) + ' wishes sent. The universe is listening.';
+  }
+
   return {
     MAX_WORRY_LENGTH: MAX_WORRY_LENGTH,
     PROMPTS: PROMPTS,
@@ -745,5 +961,21 @@
     statsForDate: statsForDate,
     formatCount: formatCount,
     releaseMessage: releaseMessage,
+    MANIFEST_PROMPTS: MANIFEST_PROMPTS,
+    MANIFEST_SEND_MS: MANIFEST_SEND_MS,
+    MANIFEST_REVEAL_WORDS: MANIFEST_REVEAL_WORDS,
+    manifestPromptAt: manifestPromptAt,
+    liftPlan: liftPlan,
+    liftStateAt: liftStateAt,
+    manifestSendStateAt: manifestSendStateAt,
+    manifestStarPlan: manifestStarPlan,
+    MANIFEST_CONVERGE_START: MANIFEST_CONVERGE_START,
+    MANIFEST_BURST_AT: MANIFEST_BURST_AT,
+    MANIFEST_SETTLE_START: MANIFEST_SETTLE_START,
+    RELEASE_REVEAL_WORDS: RELEASE_REVEAL_WORDS,
+    breathRevealAt: breathRevealAt,
+    releaseRevealAt: releaseRevealAt,
+    manifestRevealAt: manifestRevealAt,
+    manifestMessage: manifestMessage,
   };
 });

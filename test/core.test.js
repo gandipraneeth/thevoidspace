@@ -518,3 +518,177 @@ test('orbitPlan: a single 280-char word stays whole on the one ring', () => {
   assert.ok(plan.rings[0].width <= plan.capacity + 1e-9);
   assert.deepEqual(core.orbitPlan('', measureAt, 182).rings.map((r) => r.text), ['']);
 });
+
+/* Manifest plugin */
+test('manifest prompts rotate and wrap', () => {
+  assert.equal(core.manifestPromptAt(0), core.MANIFEST_PROMPTS[0]);
+  assert.equal(core.manifestPromptAt(core.MANIFEST_PROMPTS.length), core.MANIFEST_PROMPTS[0]);
+  assert.equal(core.manifestPromptAt(-1), core.MANIFEST_PROMPTS[core.MANIFEST_PROMPTS.length - 1]);
+});
+
+test('liftPlan staggers letters one by one, deterministic per seed', () => {
+  const plan = core.liftPlan(20, 42);
+  assert.equal(plan.length, 20);
+  assert.deepEqual(core.liftPlan(20, 42), plan);
+  for (const l of plan) {
+    assert.ok(l.start >= 0.015 && l.start <= 0.54);
+    assert.ok(l.duration >= 0.10 && l.duration <= 0.14);
+    // All letters are stars before the burst climax.
+    assert.ok(l.start + l.duration <= 0.70);
+  }
+  // Stars in every direction: above AND below the orbit.
+  assert.ok(plan.some((l) => l.starDy < -0.5), 'stars above');
+  assert.ok(plan.some((l) => l.starDy > 0.5), 'stars below');
+  assert.ok(plan.some((l) => l.starDx < -0.5), 'stars left');
+  assert.ok(plan.some((l) => l.starDx > 0.5), 'stars right');
+  // Slow birth: one, then two, gradually building — few stars
+  // early, many more later (not all at once).
+  const bornBy = (p) => plan.filter((l) => l.start <= p).length;
+  assert.ok(bornBy(0.10) <= 3, 'sparse first stars, got ' + bornBy(0.10));
+  assert.ok(bornBy(0.30) > bornBy(0.10));
+  assert.ok(bornBy(0.54) === 20);
+  const starts = new Set(plan.map((l) => l.start.toFixed(4)));
+  assert.ok(starts.size > 10, 'organic stagger, not all at once');
+  assert.deepEqual(core.liftPlan(0, 1), []);
+  assert.equal(core.liftPlan(1, 1).length, 1);
+});
+
+test('liftStateAt: glyph becomes star, never vanishes abruptly', () => {
+  const lift = { start: 0.2, duration: 0.2 };
+  assert.deepEqual(core.liftStateAt(0.1, lift),
+    { lift: 0, glyphAlpha: 1, starAlpha: 0, risen: false });
+  const mid = core.liftStateAt(0.3, lift);
+  assert.ok(mid.lift > 0 && mid.lift < 1);
+  assert.ok(mid.glyphAlpha > 0 && mid.starAlpha > 0, 'crossfade mid-rise');
+  const done = core.liftStateAt(0.5, lift);
+  assert.equal(done.lift, 1);
+  assert.equal(done.glyphAlpha, 0);
+  assert.equal(done.starAlpha, 1);
+  assert.equal(done.risen, true);
+  assert.equal(core.liftStateAt(0.5, null).glyphAlpha, 1);
+});
+
+test('manifestSendStateAt: calm rotation, dawn only late', () => {
+  const start = core.manifestSendStateAt(0);
+  assert.equal(start.rotation, 0);
+  assert.equal(start.dawn, 0);
+  assert.equal(core.manifestSendStateAt(0.45).dawn, 0);
+  const end = core.manifestSendStateAt(1);
+  assert.equal(end.dawn, 1);
+  assert.equal(end.bloom, 1);
+  // Calm: about one revolution across the longer 16.5s send.
+  assert.equal(core.MANIFEST_SEND_MS, 16500);
+  assert.ok(end.rotation < Math.PI * 2 * 1.2);
+  assert.ok(core.manifestSendStateAt(0.7).dawn > 0);
+  assert.ok(core.manifestSendStateAt(0.7).dawn < 1);
+});
+
+test('manifest climax: lift, converge, burst, settle beats', () => {
+  // Nothing climactic while letters are still lifting.
+  const lift = core.manifestSendStateAt(0.4);
+  assert.equal(lift.converge, 0);
+  assert.equal(lift.burstQ, 0);
+  assert.equal(lift.settle, 0);
+  // Converge accelerates (ease-in): halfway in raw progress is
+  // well under halfway in eased progress, full at the burst.
+  const mid = core.manifestSendStateAt(
+    (core.MANIFEST_CONVERGE_START + core.MANIFEST_BURST_AT) / 2);
+  assert.ok(mid.convergeRaw > 0.45 && mid.convergeRaw < 0.55);
+  assert.ok(mid.converge < mid.convergeRaw * 0.4, 'accelerating');
+  assert.equal(mid.burstQ, 0);
+  const burst = core.manifestSendStateAt(core.MANIFEST_BURST_AT);
+  assert.equal(burst.converge, 1);
+  assert.equal(burst.burstQ, 0);
+  // Flash envelope blooms after the burst, then decays to zero.
+  const flash = core.manifestSendStateAt(core.MANIFEST_BURST_AT + 0.04);
+  assert.ok(flash.burstEnvelope > 0.6);
+  assert.ok(flash.ring > 0 && flash.ring < 1);
+  const end = core.manifestSendStateAt(1);
+  assert.equal(end.burstQ, 1);
+  assert.equal(end.burstEnvelope, 0);
+  assert.equal(end.ring, 1);
+  assert.equal(end.settle, 1);
+  // Settle only in the final stretch, monotonic.
+  assert.equal(core.manifestSendStateAt(core.MANIFEST_SETTLE_START).settle, 0);
+  assert.ok(core.manifestSendStateAt(0.93).settle > 0);
+  assert.ok(core.manifestSendStateAt(0.93).settle < 1);
+});
+
+test('manifestStarPlan: deterministic sky, every direction, slow birth', () => {
+  const plan = core.manifestStarPlan(90, 7);
+  assert.equal(plan.length, 90);
+  assert.deepEqual(core.manifestStarPlan(90, 7), plan);
+  assert.deepEqual(core.manifestStarPlan(0, 7), []);
+  // Above AND below the orbit, all around — not only above.
+  assert.ok(plan.filter((s) => s.dy < -0.4).length >= 15, 'stars above');
+  assert.ok(plan.filter((s) => s.dy > 0.4).length >= 15, 'stars below');
+  assert.ok(plan.some((s) => s.dx < -1) && plan.some((s) => s.dx > 1));
+  // Slow staggered birth: one, then two, gradually building.
+  const bornBy = (p) => plan.filter((s) => s.birth <= p).length;
+  assert.ok(bornBy(0.08) <= 4, 'first stars sparse, got ' + bornBy(0.08));
+  assert.ok(bornBy(0.35) > bornBy(0.08) * 2, 'building');
+  assert.equal(bornBy(0.82), 90);
+  for (const s of plan) assert.ok(s.birth >= 0 && s.birth <= 0.82);
+  for (const star of plan) {
+    assert.ok(star.size >= 0.7 && star.size <= 2.4);
+    assert.ok(Math.abs(star.dx) <= 3.8 && Math.abs(star.dy) <= 3.8);
+  }
+});
+
+test('manifestRevealAt: one word per completed breath, in order', () => {
+  const cycle = core.cycleDurationMs();
+  const before = core.manifestRevealAt(0);
+  assert.deepEqual(before.words.map((w) => w.word), ['Universe', 'heard', 'you']);
+  assert.ok(before.words.every((w) => w.opacity === 0), 'starts invisible');
+  assert.equal(before.revealedCount, 0);
+  // Mid breath 1: still invisible.
+  assert.equal(core.manifestRevealAt(cycle - 1).revealedCount, 0);
+  // Breath 1 complete + fade: only "Universe".
+  const one = core.manifestRevealAt(cycle + 1600);
+  assert.equal(one.words[0].opacity, 1);
+  assert.equal(one.words[1].opacity, 0);
+  assert.equal(one.words[2].opacity, 0);
+  // Breath 2 complete + fade: "Universe heard".
+  const two = core.manifestRevealAt(cycle * 2 + 1600);
+  assert.equal(two.words[0].opacity, 1);
+  assert.equal(two.words[1].opacity, 1);
+  assert.equal(two.words[2].opacity, 0);
+  // Breath 3 complete: "you" begins, then full line.
+  const threeStart = core.manifestRevealAt(cycle * 3);
+  assert.equal(threeStart.words[2].opacity, 0);
+  const full = core.manifestRevealAt(cycle * 3 + 1600);
+  assert.ok(full.words.every((w) => w.opacity === 1));
+  assert.equal(full.complete, true);
+  assert.equal(full.revealedCount, 3);
+  // Words stay revealed (never fade back out).
+  assert.equal(core.manifestRevealAt(cycle * 9).complete, true);
+});
+
+test('manifestMessage counts wishes, ritual wording only', () => {
+  assert.match(core.manifestMessage(1), /first wish/);
+  assert.match(core.manifestMessage(5), /5 wishes/);
+  assert.ok(!/guarantee|will come true|granted/i.test(core.manifestMessage(60)));
+});
+
+test('releaseRevealAt: "Let it go", one word per completed breath', () => {
+  const cycle = core.cycleDurationMs();
+  const before = core.releaseRevealAt(0);
+  assert.deepEqual(before.words.map((w) => w.word), ['Let', 'it', 'go']);
+  assert.ok(before.words.every((w) => w.opacity === 0), 'starts invisible');
+  assert.equal(core.releaseRevealAt(cycle - 1).revealedCount, 0);
+  const one = core.releaseRevealAt(cycle + 1600);
+  assert.deepEqual(one.words.map((w) => w.opacity), [1, 0, 0]);
+  const two = core.releaseRevealAt(cycle * 2 + 1600);
+  assert.deepEqual(two.words.map((w) => w.opacity), [1, 1, 0]);
+  assert.equal(core.releaseRevealAt(cycle * 3).words[2].opacity, 0);
+  const full = core.releaseRevealAt(cycle * 3 + 1600);
+  assert.ok(full.words.every((w) => w.opacity === 1));
+  assert.equal(full.complete, true);
+  assert.equal(full.revealedCount, 3);
+  // Identical timing to Manifest reveal, word for word.
+  for (const t of [0, cycle, cycle + 800, cycle * 2 + 800, cycle * 3 + 800]) {
+    assert.deepEqual(
+      core.releaseRevealAt(t).words.map((w) => w.opacity),
+      core.manifestRevealAt(t).words.map((w) => w.opacity));
+  }
+});
