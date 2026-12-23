@@ -809,7 +809,7 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
   100% { background: rgba(0,0,0,0.96); }
 }
 @keyframes finaleGrow {
-  0% { transform: scale(0.92); letter-spacing: 0.04em; opacity: 0.9; }
+  0% { transform: scale(0.72); letter-spacing: 0.03em; opacity: 0.9; }
   70% { transform: scale(1.18); letter-spacing: 0.09em; opacity: 1; }
   100% { transform: scale(1.22); letter-spacing: 0.1em; opacity: 1; }
 }
@@ -851,6 +851,25 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
 }
 @media (prefers-reduced-motion: reduce) {
   .reveal-finale.playing .star-writing { animation: none; }
+}
+
+/* Final polish: sparse stars here and there, full screen up and
+   down around the starlight line — subtle twinkle, not a bunch. */
+.finale-sky-star { fill: #ffffff; opacity: 0.4; animation: finaleStarTwinkle 4.6s ease-in-out infinite; }
+@keyframes finaleStarTwinkle {
+  0%, 100% { opacity: 0.28; }
+  50% { opacity: 0.85; }
+}
+/* Release finale: "Let it go" grows, then each letter breaks
+   into small particles scattering word by word, letter by letter. */
+.finale-letter { display: inline-block; will-change: transform, opacity, filter; }
+.finale-particle {
+  position: fixed; z-index: 31; border-radius: 50%; pointer-events: none;
+  background: #fff3d6; box-shadow: 0 0 8px rgba(255, 226, 170, 0.8);
+  will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .finale-sky-star { animation: none; opacity: 0.4; }
 }
 
 </style>
@@ -962,7 +981,7 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
       <p id="iosInstallHint" class="ios-hint" hidden>To install on iPhone or iPad: tap the <strong>Share</strong> button in Safari, then choose <strong>Add to Home Screen</strong>.</p>
     </section>
   </main>
-  <div id="revealFinale" class="reveal-finale" hidden><p id="revealFinaleLine" class="reveal-finale-line"></p><svg id="starWriting" class="star-writing" viewBox="0 0 560 258" role="img" aria-label="Universe heard you, written in starlight" hidden><g class="star-write-sky" aria-hidden="true"><circle cx="34" cy="26" r="1.8"/><circle cx="96" cy="14" r="1.2"/><circle cx="470" cy="18" r="1.4"/><circle cx="528" cy="34" r="2.2"/><circle cx="512" cy="150" r="1.3"/><circle cx="44" cy="158" r="1.4"/><circle cx="286" cy="12" r="1.1"/></g><g id="starWriteLetters"></g><g id="starSparkles" aria-hidden="true"></g><g id="starPen" aria-hidden="true"><circle class="star-pen-halo" r="13"/><path class="star-pen-star" d="M0,-15 L2.6,-2.6 L15,0 L2.6,2.6 L0,15 L-2.6,2.6 L-15,0 L-2.6,-2.6 Z"/><circle class="star-pen-core" r="3"/></g></svg></div>
+  <div id="revealFinale" class="reveal-finale" hidden><p id="revealFinaleLine" class="reveal-finale-line"></p><svg id="starWriting" class="star-writing" viewBox="0 0 560 258" role="img" aria-label="Universe heard you, written in starlight" hidden><g class="star-write-sky" aria-hidden="true"><circle class="finale-sky-star" style="animation-delay:0.3s" cx="171" cy="-352" r="1.6"/><circle class="finale-sky-star" style="animation-delay:2.3s" cx="302" cy="-55" r="0.9"/><circle class="finale-sky-star" style="animation-delay:0.4s" cx="-7" cy="38" r="0.9"/><circle class="finale-sky-star" style="animation-delay:1.0s" cx="233" cy="581" r="0.9"/><circle class="finale-sky-star" style="animation-delay:1.8s" cx="359" cy="748" r="1.5"/><circle class="finale-sky-star" style="animation-delay:1.3s" cx="575" cy="-496" r="1.8"/><circle class="finale-sky-star" style="animation-delay:3.7s" cx="59" cy="-397" r="1.2"/><circle class="finale-sky-star" style="animation-delay:1.7s" cx="82" cy="243" r="1.6"/><circle class="finale-sky-star" style="animation-delay:0.9s" cx="310" cy="-473" r="0.9"/><circle class="finale-sky-star" style="animation-delay:1.3s" cx="165" cy="248" r="1.3"/><circle class="finale-sky-star" style="animation-delay:2.6s" cx="463" cy="405" r="1.1"/><circle class="finale-sky-star" style="animation-delay:1.3s" cx="296" cy="648" r="1.7"/><circle class="finale-sky-star" style="animation-delay:3.4s" cx="578" cy="-397" r="1.3"/><circle class="finale-sky-star" style="animation-delay:2.6s" cx="-6" cy="362" r="1.7"/><circle class="finale-sky-star" style="animation-delay:2.7s" cx="513" cy="-127" r="1.6"/><circle class="finale-sky-star" style="animation-delay:3.0s" cx="491" cy="744" r="1.4"/><circle class="finale-sky-star" style="animation-delay:4.5s" cx="8" cy="408" r="1.6"/><circle class="finale-sky-star" style="animation-delay:3.0s" cx="480" cy="-167" r="1.3"/><circle class="finale-sky-star" style="animation-delay:0.5s" cx="-16" cy="77" r="1.0"/><circle class="finale-sky-star" style="animation-delay:1.1s" cx="7" cy="500" r="1.0"/><circle class="finale-sky-star" style="animation-delay:2.0s" cx="212" cy="643" r="0.9"/><circle class="finale-sky-star" style="animation-delay:3.9s" cx="311" cy="659" r="1.8"/><circle class="finale-sky-star" style="animation-delay:4.0s" cx="143" cy="13" r="1.2"/><circle class="finale-sky-star" style="animation-delay:1.0s" cx="564" cy="-352" r="1.0"/><circle class="finale-sky-star" style="animation-delay:1.9s" cx="335" cy="-197" r="0.8"/><circle class="finale-sky-star" style="animation-delay:2.8s" cx="561" cy="393" r="1.4"/><circle class="finale-sky-star" style="animation-delay:3.5s" cx="389" cy="-485" r="1.9"/><circle class="finale-sky-star" style="animation-delay:1.8s" cx="512" cy="541" r="1.3"/><circle class="finale-sky-star" style="animation-delay:0.3s" cx="34" cy="315" r="0.9"/><circle class="finale-sky-star" style="animation-delay:0.2s" cx="99" cy="-336" r="1.2"/><circle class="finale-sky-star" style="animation-delay:1.6s" cx="-30" cy="-351" r="0.9"/><circle class="finale-sky-star" style="animation-delay:0.7s" cx="-14" cy="647" r="1.5"/><circle class="finale-sky-star" style="animation-delay:0.6s" cx="126" cy="-81" r="1.2"/></g><g id="starWriteLetters"></g><g id="starSparkles" aria-hidden="true"></g><g id="starPen" aria-hidden="true"><circle class="star-pen-halo" r="13"/><path class="star-pen-star" d="M0,-15 L2.6,-2.6 L15,0 L2.6,2.6 L0,15 L-2.6,2.6 L-15,0 L-2.6,-2.6 Z"/><circle class="star-pen-core" r="3"/></g></svg></div>
 
   <footer class="site-footer">
     <p>No accounts. No tracking. Nothing you type leaves this browser — the void keeps no copies. <a class="footer-link" href="#">Privacy</a></p>
@@ -1988,6 +2007,8 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
   let starWriteRaf = 0;
   let starWriteBuilt = null; // [{glow, core, length, x}] per letter
   let starSparkleList = [];
+  let scatterRaf = 0;
+  let scatterParticles = [];
   const BREATHE_PAUSE_MS = 2800; // legacy hold constant; Ready gate now controls breathing
   const REVEAL_FINALE_MS = 6500; // growing line held 6-7s, both modes
   let readyMode = null; // true=Manifest, false=Release, null=no gate
@@ -3341,6 +3362,7 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     return starWriteBuilt;
   }
   function stopStarWriting() {
+    stopReleaseScatter();
     if (starWriteRaf) cancelAnimationFrame(starWriteRaf);
     starWriteRaf = 0;
     starSparkleList = [];
@@ -3469,6 +3491,99 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     return true;
   }
 
+
+  /* ---------- Release finale: grow, then scatter ---------- */
+  // "Let it go" starts smaller, grows bigger and readable, then
+  // breaks into small particles scattering around the screen
+  // word by word, letter by letter: L, e, t, then i, t, then
+  // g, o. Reduced motion keeps the plain growing line.
+  const SCATTER_GROW_MS = 2400;
+  const SCATTER_LETTER_STAGGER_MS = 320;
+  const SCATTER_PARTICLE_MS = 1600;
+  function stopReleaseScatter() {
+    if (scatterRaf) cancelAnimationFrame(scatterRaf);
+    scatterRaf = 0;
+    scatterParticles.forEach(function (p) { p.el.remove(); });
+    scatterParticles = [];
+  }
+  function startReleaseScatter(generation) {
+    if (!revealFinale || !revealFinaleLine) return false;
+    const words = ['Let', 'it', 'go'];
+    revealFinaleLine.textContent = '';
+    revealFinaleLine.setAttribute('aria-label', 'Let it go');
+    const letters = [];
+    words.forEach(function (word, wi) {
+      if (wi) revealFinaleLine.appendChild(document.createTextNode(' '));
+      word.split('').forEach(function (ch) {
+        const span = document.createElement('span');
+        span.className = 'finale-letter';
+        span.setAttribute('aria-hidden', 'true');
+        span.textContent = ch;
+        revealFinaleLine.appendChild(span);
+        letters.push(span);
+      });
+    });
+    const spawned = letters.map(function () { return false; });
+    const start = performance.now();
+    function spawnLetterParticles(span) {
+      const rect = span.getBoundingClientRect();
+      for (let i = 0; i < 16; i++) {
+        const el = document.createElement('span');
+        el.className = 'finale-particle';
+        const size = 2 + Math.random() * 3.5;
+        el.style.width = size.toFixed(1) + 'px';
+        el.style.height = size.toFixed(1) + 'px';
+        revealFinale.appendChild(el);
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 60 + Math.random() * 190;
+        scatterParticles.push({
+          el: el,
+          x: rect.left + Math.random() * rect.width,
+          y: rect.top + Math.random() * rect.height,
+          dx: Math.cos(angle) * dist,
+          dy: Math.sin(angle) * dist - 34,
+          born: performance.now(),
+          life: SCATTER_PARTICLE_MS * (0.75 + Math.random() * 0.45)
+        });
+      }
+    }
+    function step(now) {
+      if (generation !== sequenceGeneration || document.hidden) {
+        stopReleaseScatter();
+        return;
+      }
+      const elapsed = elapsedSince(start, now);
+      letters.forEach(function (span, i) {
+        const at = SCATTER_GROW_MS + i * SCATTER_LETTER_STAGGER_MS;
+        if (elapsed < at) return;
+        if (!spawned[i]) { spawned[i] = true; spawnLetterParticles(span); }
+        const q = Math.min(1, (elapsed - at) / 620);
+        span.style.opacity = String(1 - q);
+        span.style.transform = 'translateY(' + (-q * 12).toFixed(1)
+          + 'px) scale(' + (1 - q * 0.35).toFixed(3) + ')';
+        span.style.filter = 'blur(' + (q * 5).toFixed(1) + 'px)';
+      });
+      scatterParticles = scatterParticles.filter(function (p) {
+        const age = now - p.born;
+        if (age > p.life) { p.el.remove(); return false; }
+        const q = age / p.life;
+        const e = 1 - Math.pow(1 - q, 3);
+        p.el.style.left = (p.x + p.dx * e).toFixed(1) + 'px';
+        p.el.style.top = (p.y + p.dy * e + q * q * 26).toFixed(1) + 'px';
+        p.el.style.opacity = String(Math.sin(Math.PI * Math.min(1, q * 1.12)) * 0.95);
+        p.el.style.transform = 'scale(' + (1 - q * 0.55).toFixed(3) + ')';
+        return true;
+      });
+      if (elapsed < REVEAL_FINALE_MS) {
+        scatterRaf = requestAnimationFrame(step);
+      } else {
+        scatterRaf = 0;
+      }
+    }
+    scatterRaf = requestAnimationFrame(step);
+    return true;
+  }
+
   // After breathing: the line grows bigger over 6.5s while the
   // background blurs/darkens until only the line is visible,
   // then the app returns to the Release/Manifest choice screen.
@@ -3492,6 +3607,7 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     // Manifest: starlight writes the line. Reduced motion keeps
     // the plain fade-in line (no travelling pen, no sparkles).
     if (manifest && !reducedMotion) startStarWriting(sequenceGeneration);
+    if (!manifest && !reducedMotion) startReleaseScatter(sequenceGeneration);
     document.body.classList.add('reveal-finale');
     announce(line + '.');
     tone(523, 1.1, 0.22, 0);
