@@ -819,6 +819,40 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
   .reveal-finale { background: rgba(0,0,0,0.92); }
 }
 
+/* Manifest finale: "Universe heard you" written by starlight.
+   A star point flies in from the corner and traces each letter;
+   Release keeps the popup word reveal above, unchanged. */
+.star-writing {
+  width: min(94vw, 620px); height: auto; overflow: visible;
+  filter: drop-shadow(0 0 14px rgba(255, 226, 170, 0.35));
+}
+.star-writing[hidden] { display: none; }
+.reveal-finale.playing .star-writing {
+  animation: starFinaleGrow 6.5s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes starFinaleGrow {
+  0% { transform: scale(0.96); }
+  62% { transform: scale(1); }
+  100% { transform: scale(1.07); }
+}
+.star-write-sky circle { fill: #ffffff; opacity: 0.55; }
+.star-write-glow, .star-write-core {
+  fill: none; stroke-linecap: round; stroke-linejoin: round;
+}
+.star-write-glow { stroke: rgba(255, 205, 120, 0.34); stroke-width: 8; }
+.star-write-core { stroke: #fff6df; stroke-width: 3.4; }
+.star-sparkle { fill: #ffe9bb; }
+.star-pen-halo { fill: rgba(255, 214, 140, 0.28); }
+.star-pen-star { fill: #fff3d6; }
+.star-pen-core { fill: #ffffff; }
+.reveal-finale-line.sr-only-line {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal-finale.playing .star-writing { animation: none; }
+}
+
 </style>
 </head>
 <body class="choosing">
@@ -928,7 +962,7 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
       <p id="iosInstallHint" class="ios-hint" hidden>To install on iPhone or iPad: tap the <strong>Share</strong> button in Safari, then choose <strong>Add to Home Screen</strong>.</p>
     </section>
   </main>
-  <div id="revealFinale" class="reveal-finale" hidden><p id="revealFinaleLine" class="reveal-finale-line"></p></div>
+  <div id="revealFinale" class="reveal-finale" hidden><p id="revealFinaleLine" class="reveal-finale-line"></p><svg id="starWriting" class="star-writing" viewBox="0 0 560 258" role="img" aria-label="Universe heard you, written in starlight" hidden><g class="star-write-sky" aria-hidden="true"><circle cx="34" cy="26" r="1.8"/><circle cx="96" cy="14" r="1.2"/><circle cx="470" cy="18" r="1.4"/><circle cx="528" cy="34" r="2.2"/><circle cx="512" cy="150" r="1.3"/><circle cx="44" cy="158" r="1.4"/><circle cx="286" cy="12" r="1.1"/></g><g id="starWriteLetters"></g><g id="starSparkles" aria-hidden="true"></g><g id="starPen" aria-hidden="true"><circle class="star-pen-halo" r="13"/><path class="star-pen-star" d="M0,-15 L2.6,-2.6 L15,0 L2.6,2.6 L0,15 L-2.6,2.6 L-15,0 L-2.6,-2.6 Z"/><circle class="star-pen-core" r="3"/></g></svg></div>
 
   <footer class="site-footer">
     <p>No accounts. No tracking. Nothing you type leaves this browser — the void keeps no copies. <a class="footer-link" href="#">Privacy</a></p>
@@ -1947,6 +1981,13 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
   const choiceWord = document.getElementById('choiceWord');
   const revealFinale = document.getElementById('revealFinale');
   const revealFinaleLine = document.getElementById('revealFinaleLine');
+  const starWriting = document.getElementById('starWriting');
+  const starWriteLetters = document.getElementById('starWriteLetters');
+  const starSparkles = document.getElementById('starSparkles');
+  const starPen = document.getElementById('starPen');
+  let starWriteRaf = 0;
+  let starWriteBuilt = null; // [{glow, core, length, x}] per letter
+  let starSparkleList = [];
   const BREATHE_PAUSE_MS = 2800; // legacy hold constant; Ready gate now controls breathing
   const REVEAL_FINALE_MS = 6500; // growing line held 6-7s, both modes
   let readyMode = null; // true=Manifest, false=Release, null=no gate
@@ -2146,6 +2187,7 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     }
     if (breathePause) breathePause.hidden = true;
     readyMode = null;
+    stopStarWriting();
     if (revealFinale) { revealFinale.hidden = true; revealFinale.classList.remove('playing'); }
     if (choiceFrame) choiceFrame.hidden = true;
     if (choiceWord) choiceWord.hidden = true;
@@ -3229,6 +3271,204 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     });
   }
 
+
+  /* ---------- Manifest finale: written by starlight ---------- */
+  // "Universe heard you" is not displayed as a full line: a star
+  // point flies in from the top corner and writes each letter as
+  // a glowing stroke, sparkles trailing along the strokes, while
+  // the screen darkens. Hand-drawn letter paths (no script font
+  // dependency, identical on every phone). Release finale keeps
+  // its popup word-by-word reveal, unchanged.
+  const STAR_LETTERS = [
+    // [advance width, path] baseline y=118, x-height top y=76
+    [50, 'M4,44 C4,84 10,116 24,118 C38,116 44,84 44,44 C44,76 46,104 52,116'], // U
+    [38, 'M2,98 C4,88 6,82 6,76 L6,118 M6,92 C12,76 28,74 32,88 L32,118'], // n
+    [28, 'M12,76 C10,92 10,108 15,118 C19,110 23,106 27,104 M12,54 L12.1,54'], // i
+    [50, 'M2,76 C7,96 13,112 20,118 C27,106 35,88 39,74 C41,86 45,98 51,103'], // v
+    [32, 'M8,93 C14,76 26,72 27,82 C28,92 16,97 8,95 C6,108 12,118 22,117 C27,116 30,112 31,107'], // e
+    [34, 'M5,118 L5,76 C13,68 27,68 31,79'], // r
+    [32, 'M29,80 C23,69 7,71 7,84 C7,97 27,96 27,107 C27,120 9,122 3,111'], // s
+    [32, 'M8,93 C14,76 26,72 27,82 C28,92 16,97 8,95 C6,108 12,118 22,117 C27,116 30,112 31,107'], // e
+    [0, '\n'], // line break: Universe / heard you
+    [38, 'M6,40 L6,118 M6,92 C12,74 30,72 34,87 L34,118'], // h
+    [32, 'M8,93 C14,76 26,72 27,82 C28,92 16,97 8,95 C6,108 12,118 22,117 C27,116 30,112 31,107'], // e
+    [40, 'M29,80 C19,68 5,76 5,97 C5,114 19,120 29,109 L29,76 C29,94 30,111 38,117'], // a
+    [34, 'M5,118 L5,76 C13,68 27,68 31,79'], // r
+    [40, 'M29,80 C19,68 5,76 5,97 C5,114 19,120 29,109 L29,40 C29,70 30,104 38,117'], // d
+    [24, ''], // space
+    [38, 'M3,76 C7,96 13,112 20,116 C27,103 33,88 35,76 C33,102 26,132 13,146 C6,152 0,147 3,138'], // y
+    [40, 'M19,74 C8,74 3,88 3,98 C3,113 12,120 21,118 C32,116 36,102 33,87 C31,76 25,72 19,74 C27,78 33,85 39,90'], // o
+    [44, 'M5,76 C5,98 8,116 18,118 C27,120 33,111 33,97 L33,76 C33,96 35,111 42,117'] // u
+  ];
+  const STAR_FLY_MS = 700;    // star flies in from the corner
+  const STAR_WRITE_MS = 3400; // then writes the line
+  function buildStarWriting() {
+    if (starWriteBuilt || !starWriteLetters) return starWriteBuilt;
+    const NS = 'http://www.w3.org/2000/svg';
+    // Split into lines, center each line in the 560-wide viewBox.
+    const lines = [[]];
+    STAR_LETTERS.forEach(function (entry) {
+      if (entry[1] === '\n') lines.push([]);
+      else lines[lines.length - 1].push(entry);
+    });
+    starWriteBuilt = [];
+    lines.forEach(function (line, lineIndex) {
+      const lineWidth = line.reduce(function (a, e) { return a + e[0]; }, 0);
+      let x = (560 - lineWidth) / 2;
+      const y = lineIndex * 92;
+      line.forEach(function (entry) {
+        const width = entry[0];
+        const d = entry[1];
+        const at = x;
+        x += width;
+        if (!d) return;
+        const glow = document.createElementNS(NS, 'path');
+        glow.setAttribute('d', d);
+        glow.setAttribute('class', 'star-write-glow');
+        glow.setAttribute('transform', 'translate(' + at + ' ' + y + ')');
+        const corePath = document.createElementNS(NS, 'path');
+        corePath.setAttribute('d', d);
+        corePath.setAttribute('class', 'star-write-core');
+        corePath.setAttribute('transform', 'translate(' + at + ' ' + y + ')');
+        starWriteLetters.appendChild(glow);
+        starWriteLetters.appendChild(corePath);
+        starWriteBuilt.push({
+          glow: glow, core: corePath,
+          length: corePath.getTotalLength(), x: at, y: y
+        });
+      });
+    });
+    return starWriteBuilt;
+  }
+  function stopStarWriting() {
+    if (starWriteRaf) cancelAnimationFrame(starWriteRaf);
+    starWriteRaf = 0;
+    starSparkleList = [];
+    if (starSparkles) starSparkles.textContent = '';
+    if (starWriting) starWriting.setAttribute('hidden', ''); // SVG: .hidden does not reflect
+    if (revealFinaleLine) revealFinaleLine.classList.remove('sr-only-line');
+  }
+  function spawnSparkle(x, y, spread) {
+    if (!starSparkles || starSparkleList.length > 90) return;
+    const NS = 'http://www.w3.org/2000/svg';
+    const el = document.createElementNS(NS, 'circle');
+    const r = 0.9 + Math.random() * 1.9;
+    el.setAttribute('class', 'star-sparkle');
+    el.setAttribute('r', r.toFixed(2));
+    starSparkles.appendChild(el);
+    starSparkleList.push({
+      el: el, x: x + (Math.random() - 0.5) * spread,
+      y: y + (Math.random() - 0.5) * spread,
+      vx: (Math.random() - 0.5) * 0.012, vy: -0.008 - Math.random() * 0.02,
+      born: performance.now(), life: 700 + Math.random() * 900
+    });
+  }
+  function startStarWriting(generation) {
+    const letters = buildStarWriting();
+    if (!letters || !starWriting || !starPen) return false;
+    starWriting.removeAttribute('hidden'); // SVG: .hidden does not reflect
+    if (revealFinaleLine) revealFinaleLine.classList.add('sr-only-line');
+    letters.forEach(function (l) {
+      [l.glow, l.core].forEach(function (path) {
+        path.style.strokeDasharray = String(l.length);
+        path.style.strokeDashoffset = String(l.length);
+      });
+    });
+    const totalLength = letters.reduce(function (a, l) { return a + l.length; }, 0);
+    const first = letters[0].core.getPointAtLength(0);
+    const startX = 528, startY = 24; // the corner star
+    const start = performance.now();
+    let lastSpawn = 0;
+    function penAt(x, y, scale, opacity) {
+      starPen.setAttribute('transform',
+        'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + scale.toFixed(3) + ')');
+      starPen.style.opacity = String(opacity);
+    }
+    function step(now) {
+      if (generation !== sequenceGeneration || document.hidden) {
+        stopStarWriting();
+        return;
+      }
+      const elapsed = elapsedSince(start, now);
+      let penX = startX, penY = startY;
+      if (elapsed < STAR_FLY_MS) {
+        // Light travels in from the corner star to the first stroke.
+        const q = elapsed / STAR_FLY_MS;
+        const e = q * q * (3 - 2 * q);
+        penX = startX + (letters[0].x + first.x - startX) * e;
+        penY = startY + (letters[0].y + first.y - startY) * e - Math.sin(q * Math.PI) * 26;
+        penAt(penX, penY, 0.7 + q * 0.45, 1);
+      } else if (elapsed < STAR_FLY_MS + STAR_WRITE_MS) {
+        // Writing: reveal strokes in order, pen on the stroke tip.
+        const q = (elapsed - STAR_FLY_MS) / STAR_WRITE_MS;
+        const eased = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
+        let target = eased * totalLength;
+        for (let i = 0; i < letters.length; i++) {
+          const l = letters[i];
+          const drawn = Math.max(0, Math.min(l.length, target));
+          const offset = String(l.length - drawn);
+          l.glow.style.strokeDashoffset = offset;
+          l.core.style.strokeDashoffset = offset;
+          if (target > 0 && target <= l.length) {
+            const pt = l.core.getPointAtLength(drawn);
+            penX = l.x + pt.x;
+            penY = l.y + pt.y;
+          }
+          target -= l.length;
+        }
+        if (q >= 0.999) {
+          const last = letters[letters.length - 1];
+          const pt = last.core.getPointAtLength(last.length);
+          penX = last.x + pt.x; penY = last.y + pt.y;
+        }
+        penAt(penX, penY, 1.15, 1);
+      } else {
+        // Written: pen lifts away and fades, line glows and grows
+        // (CSS) while the screen finishes darkening.
+        letters.forEach(function (l) {
+          l.glow.style.strokeDashoffset = '0';
+          l.core.style.strokeDashoffset = '0';
+        });
+        const q = Math.min(1, (elapsed - STAR_FLY_MS - STAR_WRITE_MS) / 900);
+        const last = letters[letters.length - 1];
+        const pt = last.core.getPointAtLength(last.length);
+        penX = last.x + pt.x + q * 34;
+        penY = last.y + pt.y - q * 52;
+        penAt(penX, penY, 1.15 - q * 0.5, 1 - q);
+        // Occasional twinkle sparkle along the finished strokes.
+        if (now - lastSpawn > 260) {
+          const l = letters[Math.floor(Math.random() * letters.length)];
+          const p = l.core.getPointAtLength(Math.random() * l.length);
+          spawnSparkle(l.x + p.x, l.y + p.y, 6);
+          lastSpawn = now;
+        }
+      }
+      if (elapsed < STAR_FLY_MS + STAR_WRITE_MS && now - lastSpawn > 42) {
+        spawnSparkle(penX, penY, 13);
+        spawnSparkle(penX, penY, 7);
+        lastSpawn = now;
+      }
+      // Sparkles drift up and fade.
+      starSparkleList = starSparkleList.filter(function (sp) {
+        const age = now - sp.born;
+        if (age > sp.life) { sp.el.remove(); return false; }
+        const dt = 16;
+        sp.x += sp.vx * dt; sp.y += sp.vy * dt;
+        sp.el.setAttribute('cx', sp.x.toFixed(1));
+        sp.el.setAttribute('cy', sp.y.toFixed(1));
+        sp.el.style.opacity = String(Math.sin(Math.PI * age / sp.life) * 0.95);
+        return true;
+      });
+      if (elapsed < REVEAL_FINALE_MS) {
+        starWriteRaf = requestAnimationFrame(step);
+      } else {
+        starWriteRaf = 0;
+      }
+    }
+    starWriteRaf = requestAnimationFrame(step);
+    return true;
+  }
+
   // After breathing: the line grows bigger over 6.5s while the
   // background blurs/darkens until only the line is visible,
   // then the app returns to the Release/Manifest choice screen.
@@ -3241,6 +3481,7 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     if (breathePause) breathePause.hidden = true;
     readyMode = null;
     const line = manifest ? 'Universe heard you' : 'Let it go';
+    stopStarWriting();
     if (revealFinale && revealFinaleLine) {
       revealFinaleLine.textContent = line;
       revealFinale.hidden = false;
@@ -3248,6 +3489,9 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
       void revealFinale.offsetWidth; // restart the grow/darken animation
       revealFinale.classList.add('playing');
     }
+    // Manifest: starlight writes the line. Reduced motion keeps
+    // the plain fade-in line (no travelling pen, no sparkles).
+    if (manifest && !reducedMotion) startStarWriting(sequenceGeneration);
     document.body.classList.add('reveal-finale');
     announce(line + '.');
     tone(523, 1.1, 0.22, 0);
@@ -3362,6 +3606,7 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     releaseText = '';
     if (breathePause) breathePause.hidden = true;
     readyMode = null;
+    stopStarWriting();
     if (revealFinale) { revealFinale.hidden = true; revealFinale.classList.remove('playing'); }
     breathWrap.hidden = true;
     if (releaseReveal) releaseReveal.hidden = true;
@@ -3584,6 +3829,7 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     if (manifestReveal) manifestReveal.hidden = true;
     if (breathePause) breathePause.hidden = true;
     readyMode = null;
+    stopStarWriting();
     if (revealFinale) revealFinale.hidden = true;
     if (manifest) {
       eyebrowText.textContent = 'A quiet place to send a wish';
@@ -3760,6 +4006,7 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     if (chooseManifest) chooseManifest.classList.remove('choice-selected');
     if (choiceFrame) choiceFrame.hidden = true;
     if (choiceWord) choiceWord.hidden = true;
+    stopStarWriting();
     if (revealFinale) revealFinale.hidden = true;
     if (breathePause) breathePause.hidden = true;
     readyMode = null;
@@ -4302,6 +4549,7 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     manifestText = '';
     if (breathePause) breathePause.hidden = true;
     readyMode = null;
+    stopStarWriting();
     if (revealFinale) { revealFinale.hidden = true; revealFinale.classList.remove('playing'); }
     breathWrap.hidden = true;
     if (manifestReveal) manifestReveal.hidden = true;
