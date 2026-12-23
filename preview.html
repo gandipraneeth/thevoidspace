@@ -1631,8 +1631,11 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
   /* ---------- Manifest plugin (additive; Release untouched) ---------- */
   // The opposite direction of Release: a wish revolves on the same
   // gold orbit line while typing, then on Enter the letters lift
-  // outward and upward one by one, scattering into stars while the
-  // gold arch brightens like dawn. Then the same hologram-lungs
+  // one by one, accelerate upward and converge into one bright
+  // star above the hole, which bursts like a dawn supernova —
+  // ring, streaks, stars scattering and settling — while the gold
+  // arch brightens. Equal weight to Release's crush/blast, opposite
+  // direction. Then the same hologram-lungs
   // breathing, with "Universe heard you" revealed one word per
   // completed breath. Ritual wording only: no promise is made.
   const MANIFEST_PROMPTS = [
@@ -1654,8 +1657,9 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
   /**
    * One-by-one lift plan for `count` letters, mirroring capturePlan's
    * organic stagger (random order, here and there) but for rising:
-   * first lift ~4% in, last ~78%, each letter takes ~16-22% of the
-   * send to rise and become a star.
+   * first lift ~2% in, last ~44%, each letter takes ~13-18% of the
+   * send to rise and become a star — all risen by ~62%, leaving the
+   * rest of the send for the converge/burst climax.
    */
   function liftPlan(count, seed) {
     const n = Math.max(0, Math.floor(count) || 0);
@@ -1672,8 +1676,8 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
       const spread = n === 1 ? 0.35 : rank / (n - 1);
       const jitter = (rand() - 0.5) * (0.7 / Math.max(8, n));
       plan[order[rank]] = {
-        start: Math.min(0.80, Math.max(0.02, 0.04 + 0.74 * spread + jitter)),
-        duration: 0.16 + rand() * 0.06,
+        start: Math.min(0.46, Math.max(0.02, 0.02 + 0.42 * spread + jitter)),
+        duration: 0.13 + rand() * 0.05,
         // Each letter drifts to its own place among the stars.
         driftX: (rand() - 0.5) * 1.6,
         rise: 0.75 + rand() * 0.65,
@@ -1703,21 +1707,74 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     };
   }
 
+  // Climax beats inside the 13s send, as fractions of progress:
+  // letters lift (0-.62), accelerate upward and converge into one
+  // bright star above the hole (.50-.78), the star bursts like a
+  // dawn supernova (.78-1: flash, expanding ring, streaks), and
+  // the scattered stars settle twinkling (.86-1) into Ready.
+  const MANIFEST_CONVERGE_START = 0.50;
+  const MANIFEST_BURST_AT = 0.78;
+  const MANIFEST_SETTLE_START = 0.86;
+
   /**
    * Manifest send state at normalized progress p: the orbit keeps
-   * its calm idle speed (no violent spin — this is sending, not
-   * gravity), the arch dawns brighter across the last stretch, and
-   * a soft starfield bloom grows as wishes become stars.
+   * its calm idle speed while letters lift (no violent spin — this
+   * is sending, not gravity), then converge accelerates them into
+   * the star point, burst is the supernova (burstQ 0..1 across the
+   * final stretch, burstEnvelope its flash bloom/decay), settle
+   * fades the scattered stars in to stay, and dawn brightens the
+   * arch from the converge through the burst.
    */
   function manifestSendStateAt(p) {
     const x = Math.min(1, Math.max(0, p));
+    const convergeRaw = Math.min(1, Math.max(0,
+      (x - MANIFEST_CONVERGE_START)
+        / (MANIFEST_BURST_AT - MANIFEST_CONVERGE_START)));
+    const burstQ = Math.min(1, Math.max(0,
+      (x - MANIFEST_BURST_AT) / (1 - MANIFEST_BURST_AT)));
+    const settle = easeOutCubic(Math.min(1, Math.max(0,
+      (x - MANIFEST_SETTLE_START) / (1 - MANIFEST_SETTLE_START))));
     return {
       // Calm revolution continues at typing speed throughout.
       rotation: (Math.PI * 2 * MANIFEST_SEND_MS / ORBIT_PERIOD_MS) * x,
-      // Dawn: arch/glow brightening, mostly in the final 40%.
-      dawn: Math.pow(Math.max(0, (x - 0.45) / 0.55), 1.6),
+      // Dawn: arch/glow brightening from mid-send, full at burst.
+      dawn: Math.min(1, Math.pow(Math.max(0, (x - 0.40) / 0.45), 1.5)),
       bloom: easeOutCubic(Math.max(0, (x - 0.25) / 0.75)),
+      convergeRaw: convergeRaw,
+      // Ease-in: letters accelerate upward into the star point.
+      converge: convergeRaw * convergeRaw * convergeRaw,
+      burstQ: burstQ,
+      // Flash blooms fast at the burst, then decays slowly.
+      burstEnvelope: burstQ <= 0 ? 0
+        : Math.min(1, burstQ / 0.14) * Math.pow(1 - burstQ, 1.6),
+      ring: easeOutCubic(burstQ),
+      settle: settle,
     };
+  }
+
+  /**
+   * Deterministic scatter plan for the stars the burst leaves
+   * behind: each star gets a resting place in the upper sky
+   * (normalized offsets from the burst point, in hole radii),
+   * a size and a twinkle phase. Same seed, same sky.
+   */
+  function manifestStarPlan(count, seed) {
+    const n = Math.max(0, Math.floor(count) || 0);
+    const rand = mulberry32(seed == null ? 1 : seed);
+    const plan = [];
+    for (let i = 0; i < n; i++) {
+      const angle = rand() * Math.PI * 2;
+      const dist = 0.7 + Math.pow(rand(), 0.7) * 3.1;
+      plan.push({
+        dx: Math.cos(angle) * dist,
+        // Bias upward: the wish's stars live above the hole.
+        dy: Math.sin(angle) * dist * 0.62 - 0.35 - rand() * 0.8,
+        size: 0.7 + rand() * 1.7,
+        twinkle: rand() * Math.PI * 2,
+        warm: rand() < 0.45,
+      });
+    }
+    return plan;
   }
 
   const RELEASE_REVEAL_WORDS = ['Let', 'it', 'go'];
@@ -1824,6 +1881,10 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     liftPlan: liftPlan,
     liftStateAt: liftStateAt,
     manifestSendStateAt: manifestSendStateAt,
+    manifestStarPlan: manifestStarPlan,
+    MANIFEST_CONVERGE_START: MANIFEST_CONVERGE_START,
+    MANIFEST_BURST_AT: MANIFEST_BURST_AT,
+    MANIFEST_SETTLE_START: MANIFEST_SETTLE_START,
     RELEASE_REVEAL_WORDS: RELEASE_REVEAL_WORDS,
     breathRevealAt: breathRevealAt,
     releaseRevealAt: releaseRevealAt,
@@ -2048,6 +2109,8 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     releaseText = '';
     if (typeof manifestSending !== 'undefined') manifestSending = false;
     if (typeof manifestText !== 'undefined') manifestText = '';
+    if (typeof manifestParticles !== 'undefined') manifestParticles = [];
+    if (typeof manifestSettleStars !== 'undefined') manifestSettleStars = [];
     clearOrbit();
     clearStageText();
     stageText.style.visibility = '';
@@ -3457,6 +3520,9 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
   let manifestSending = false;
   let manifestSendStart = 0;
   let manifestText = '';
+  let manifestParticles = []; // burst particles, seeded per wish
+  let manifestSettleStars = []; // stars the burst leaves behind
+  let manifestBurstAnnounced = false;
 
   function loadManifestStats() {
     try {
@@ -3691,17 +3757,32 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     choiceBack.addEventListener('click', backToChoices);
   }
 
-  // Rising tones under the send: a slow ascending shimmer, brighter
-  // as the arch dawns. Same loud, phone-audible mix as Release.
+  // Rising tones under the send: an ascending shimmer as letters
+  // lift, tightening as they converge, then a warm climax chord
+  // at the burst (0.78 of the 13s send = ~10.1s) that decays into
+  // the settle. Same loud, phone-audible mix as Release.
   function manifestTones() {
     if (!soundOn || !audioCtx || document.hidden) return;
     const notes = [262, 330, 392, 494, 587, 784];
     notes.forEach(function (freq, i) {
-      tone(freq, 3.2, 0.20, i * 1.9);
-      tone(freq * 2, 2.4, 0.07, i * 1.9);
+      tone(freq, 3.0, 0.20, i * 1.45);
+      tone(freq * 2, 2.2, 0.07, i * 1.45);
     });
-    tone(1046, 2.6, 0.12, 11.2);
-    tone(1568, 2.0, 0.05, 11.2);
+    // Converge: the shimmer gathers upward, faster and brighter.
+    tone(880, 1.6, 0.13, 8.4);
+    tone(1046, 1.5, 0.13, 9.1);
+    tone(1318, 1.3, 0.11, 9.7);
+    // Burst climax: warm low swell under a bright chord, then a
+    // long shimmer decay while the stars settle.
+    const burstAt = core.MANIFEST_SEND_MS * core.MANIFEST_BURST_AT / 1000;
+    tone(196, 2.4, 0.30, burstAt);
+    tone(262, 2.6, 0.30, burstAt);
+    tone(392, 2.6, 0.26, burstAt);
+    tone(784, 2.4, 0.20, burstAt);
+    tone(1046, 2.6, 0.16, burstAt);
+    tone(1568, 2.2, 0.08, burstAt);
+    tone(2093, 1.8, 0.04, burstAt + 0.15);
+    tone(1318, 2.0, 0.06, burstAt + 1.2);
   }
 
   function manifestSend(text) {
@@ -3741,6 +3822,24 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     stageText.textContent = '';
     stageText.style.visibility = 'hidden';
     stageTextValue = '';
+    // Seed the burst + the stars it leaves behind from the wish
+    // itself, so every wish bursts into its own sky.
+    const burstRand = core.mulberry32(core.seedFromText(text) ^ 0x51ab51);
+    manifestParticles = [];
+    for (let i = 0; i < 260; i++) {
+      const a = burstRand() * Math.PI * 2;
+      manifestParticles.push({
+        a: a,
+        v: 55 + burstRand() * 330,
+        size: 0.7 + burstRand() * 2.1,
+        warm: burstRand() < 0.5,
+        grey: 165 + Math.floor(burstRand() * 90),
+        delay: burstRand() * 0.10,
+      });
+    }
+    manifestSettleStars = core.manifestStarPlan(
+      90, core.seedFromText(text) ^ 0x57a25);
+    manifestBurstAnnounced = false;
     manifestSending = true;
     manifestSendStart = performance.now();
     manifestTones();
@@ -3769,22 +3868,36 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     return gaps;
   }
 
-  // Letters lift outward and upward, glyph fading as a star point
-  // takes over — the wish becomes part of the sky.
-  function drawManifestLetters(now, c, behindPass, sendP) {
+  // The bright star point above the hole where the wish gathers
+  // before it bursts — Release implodes into the center; Manifest
+  // converges upward, opposite direction, equal weight.
+  function manifestStarPoint(c) {
+    return { x: c.x, y: c.y - c.r * 1.55 };
+  }
+
+  // Letters lift one by one, become star points, then accelerate
+  // upward and converge into the star point (staggered, ease-in,
+  // with light trails), merging into its glow at the burst.
+  function drawManifestLetters(now, c, behindPass, sendP, state) {
     if (!orbitLetters.length || reducedMotion) return;
     const phase = core.idleOrbitPhase(elapsedSince(orbitEpoch, now));
     const baseRx = orbitBaseRx(c);
     const baseRy = c.r * DISC_ORBIT_RY;
     const cosTilt = Math.cos(HOLE_TILT);
     const sinTilt = Math.sin(HOLE_TILT);
+    const sp = manifestStarPoint(c);
+    // At the burst the gathered letters become the burst itself.
+    const burstFade = state.burstQ > 0
+      ? Math.max(0, 1 - state.burstQ * 7) : 1;
+    if (burstFade <= 0) return;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const l of orbitLetters) {
       const ls = core.liftStateAt(sendP, l.lift);
       const phi = phase + l.delta;
       const pt = core.globeOrbitPoint(phi, baseRx, baseRy);
-      if (pt.behind !== behindPass && ls.lift < 0.35) continue;
+      // Lifted letters draw once, in the front pass.
+      if (pt.behind !== behindPass && (ls.lift < 0.35 || behindPass)) continue;
       const ptY = pt.y + c.r * DISC_ORBIT_Y;
       let x = c.x + pt.x * cosTilt - ptY * sinTilt;
       let y = c.y + pt.x * sinTilt + ptY * cosTilt;
@@ -3793,32 +3906,64 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
       x += ls.lift * (l.lift ? l.lift.driftX : 0) * c.r * 0.55
         + Math.sign(pt.x || 1) * ls.lift * c.r * 0.35;
       y -= risePx;
-      if (ls.glyphAlpha > 0.01) {
+      // Converge: staggered by lift order, accelerating (ease-in)
+      // into the star point above the hole.
+      const stagger = l.lift ? Math.min(1, l.lift.start / 0.46) : 0;
+      const convRaw = Math.min(1, Math.max(0,
+        (state.convergeRaw - stagger * 0.15) / 0.85));
+      const conv = convRaw * convRaw * convRaw;
+      if (conv > 0) {
+        // Light trail behind the accelerating letter.
+        const dx = sp.x - x;
+        const dy = sp.y - y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const trail = c.r * 1.1 * convRaw * convRaw * (1 - convRaw * 0.55);
+        if (trail > 2) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255,236,200,'
+            + (0.55 * convRaw * burstFade).toFixed(3) + ')';
+          ctx.lineWidth = 1.4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x + dx * conv, y + dy * conv);
+          ctx.lineTo(x + dx * conv - (dx / dist) * trail,
+            y + dy * conv - (dy / dist) * trail);
+          ctx.stroke();
+          ctx.restore();
+        }
+        x += dx * conv;
+        y += dy * conv;
+      }
+      const glyphAlpha = ls.glyphAlpha * (1 - conv * 0.9) * burstFade;
+      if (glyphAlpha > 0.01) {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(pt.rotation * 0.10 + HOLE_TILT);
-        ctx.globalAlpha = pt.alpha * ls.glyphAlpha;
+        ctx.globalAlpha = pt.alpha * glyphAlpha;
         ctx.fillStyle = '#ffffff';
         if (!pt.behind && orbitLetters.length < 140) {
           ctx.shadowColor = 'rgba(255,255,255,0.35)';
           ctx.shadowBlur = 6;
         }
         ctx.font = ORBIT_FONT_WEIGHT + ' '
-          + Math.max(4, l.size * pt.scale * (1 - ls.lift * 0.35)) + 'px '
+          + Math.max(4, l.size * pt.scale * (1 - ls.lift * 0.35)
+            * (1 - conv * 0.45)) + 'px '
           + ORBIT_FONT_FAMILY;
         ctx.fillText(l.ch, 0, 0);
         ctx.restore();
       }
-      if (ls.starAlpha > 0.01) {
+      const starAlpha = Math.max(ls.starAlpha, conv) * burstFade;
+      if (starAlpha > 0.01) {
         const twinkle = 0.75 + 0.25
           * Math.sin((l.lift ? l.lift.twinkle : 0) + now * 0.002);
         ctx.save();
-        ctx.globalAlpha = ls.starAlpha * twinkle;
+        ctx.globalAlpha = Math.min(1, starAlpha * twinkle
+          * (1 + conv * 0.6));
         ctx.fillStyle = '#fff3da';
         ctx.shadowColor = 'rgba(255,236,200,0.9)';
-        ctx.shadowBlur = 9;
+        ctx.shadowBlur = 9 + conv * 10;
         ctx.beginPath();
-        ctx.arc(x, y, 1.1 + ls.lift * 0.9, 0, Math.PI * 2);
+        ctx.arc(x, y, 1.1 + ls.lift * 0.9 + conv * 1.1, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
@@ -3852,6 +3997,153 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     ctx.restore();
   }
 
+  // The climax Release earns with crush + blast, Manifest earns
+  // upward: the gathered star brightens with a four-point flare,
+  // bursts (flash, expanding rings, radial streaks, particles),
+  // and leaves scattered stars twinkling as it settles to Ready.
+  function drawManifestClimax(now, c, state) {
+    const sp = manifestStarPoint(c);
+    // Gathering core: grows and brightens as letters converge.
+    if (state.converge > 0 && state.burstQ <= 0) {
+      const pulse = 1 + 0.08 * Math.sin(now * 0.012);
+      const coreR = Math.max(2, c.r * (0.05 + 0.30 * state.converge
+        * state.converge) * pulse);
+      const glow = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y,
+        coreR * 4.2);
+      glow.addColorStop(0, 'rgba(255,255,255,'
+        + (0.95 * state.converge).toFixed(3) + ')');
+      glow.addColorStop(0.3, 'rgba(255,236,200,'
+        + (0.70 * state.converge).toFixed(3) + ')');
+      glow.addColorStop(0.65, 'rgba(232,184,119,'
+        + (0.30 * state.converge).toFixed(3) + ')');
+      glow.addColorStop(1, 'rgba(232,184,119,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, coreR * 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      // Four-point star flare, lengthening as the star gathers.
+      const flare = c.r * (0.35 + 1.9 * state.converge * state.converge);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,241,214,'
+        + (0.75 * state.converge).toFixed(3) + ')';
+      ctx.lineCap = 'round';
+      ctx.shadowColor = 'rgba(255,226,180,0.9)';
+      ctx.shadowBlur = 12 * state.converge;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(sp.x - flare, sp.y); ctx.lineTo(sp.x + flare, sp.y);
+      ctx.moveTo(sp.x, sp.y - flare * 1.25);
+      ctx.lineTo(sp.x, sp.y + flare * 0.8);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(sp.x - flare * 0.55, sp.y - flare * 0.55);
+      ctx.lineTo(sp.x + flare * 0.55, sp.y + flare * 0.55);
+      ctx.moveTo(sp.x + flare * 0.55, sp.y - flare * 0.55);
+      ctx.lineTo(sp.x - flare * 0.55, sp.y + flare * 0.55);
+      ctx.stroke();
+      ctx.restore();
+    }
+    // Supernova burst: flash, rings, streaks, particles.
+    if (state.burstQ > 0) {
+      const env = state.burstEnvelope;
+      if (env > 0.01) {
+        const flash = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y,
+          c.r * 4.6);
+        flash.addColorStop(0, 'rgba(255,255,255,' + (0.92 * env).toFixed(3) + ')');
+        flash.addColorStop(0.35, 'rgba(255,240,214,' + (0.48 * env).toFixed(3) + ')');
+        flash.addColorStop(0.7, 'rgba(232,184,119,' + (0.18 * env).toFixed(3) + ')');
+        flash.addColorStop(1, 'rgba(232,184,119,0)');
+        ctx.fillStyle = flash;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, c.r * 4.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Expanding shockwave rings (second ring trails the first).
+      for (let ringI = 0; ringI < 2; ringI++) {
+        const rq = Math.min(1, Math.max(0, state.burstQ * 1.25 - ringI * 0.22));
+        if (rq <= 0) continue;
+        const re = core.easeOutCubic(rq);
+        ctx.strokeStyle = 'rgba(255,241,214,'
+          + (0.75 * Math.pow(1 - rq, 1.6) * (ringI ? 0.6 : 1)).toFixed(3) + ')';
+        ctx.lineWidth = ringI ? 1.4 : 2.2;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 8 + re * c.w * 0.58, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // Radial streaks splitting outward, like dawn rays.
+      const rand = core.mulberry32(4242);
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 44; i++) {
+        const a = rand() * Math.PI * 2;
+        const inner = c.r * (0.25 + rand() * 0.6)
+          + state.ring * c.r * (0.6 + rand() * 1.2);
+        const outer = inner + state.ring * c.r * (0.7 + rand() * 1.3);
+        ctx.strokeStyle = 'rgba(255,241,214,'
+          + (0.65 * Math.pow(1 - state.burstQ, 1.4)).toFixed(3) + ')';
+        ctx.lineWidth = 1 + rand() * 1.7;
+        ctx.beginPath();
+        ctx.moveTo(sp.x + Math.cos(a) * inner, sp.y + Math.sin(a) * inner);
+        ctx.lineTo(sp.x + Math.cos(a) * outer, sp.y + Math.sin(a) * outer);
+        ctx.stroke();
+      }
+      // Burst particles decelerating into the sky.
+      const burstSecs = (core.MANIFEST_SEND_MS / 1000)
+        * (1 - core.MANIFEST_BURST_AT) * state.burstQ;
+      for (const part of manifestParticles) {
+        const local = Math.max(0, burstSecs
+          - part.delay * (core.MANIFEST_SEND_MS / 1000)
+            * (1 - core.MANIFEST_BURST_AT));
+        const dist = part.v * local * (1 - 0.35 * state.burstQ);
+        ctx.globalAlpha = Math.pow(Math.max(0, 1 - state.burstQ), 1.2) * 0.95;
+        ctx.fillStyle = part.warm ? '#ffe9c4'
+          : 'rgb(' + part.grey + ',' + part.grey + ',' + part.grey + ')';
+        ctx.beginPath();
+        ctx.arc(sp.x + Math.cos(part.a) * dist,
+          sp.y + Math.sin(part.a) * dist, part.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    // Settled stars: the wish remains in the sky, twinkling,
+    // with its bright star still shining above the hole.
+    if (state.settle > 0.01) {
+      for (const star of manifestSettleStars) {
+        const x = Math.min(viewW - 4, Math.max(4, sp.x + star.dx * c.r));
+        const y = Math.min(viewH - 4, Math.max(4, sp.y + star.dy * c.r));
+        const twinkle = 0.65 + 0.35 * Math.sin(star.twinkle + now * 0.0022);
+        ctx.save();
+        ctx.globalAlpha = state.settle * twinkle;
+        ctx.fillStyle = star.warm ? '#fff3da' : '#ffffff';
+        ctx.shadowColor = 'rgba(255,236,200,0.85)';
+        ctx.shadowBlur = 7;
+        ctx.beginPath();
+        ctx.arc(x, y, star.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      const twinkle = 0.8 + 0.2 * Math.sin(now * 0.003);
+      ctx.save();
+      ctx.globalAlpha = state.settle * twinkle;
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = 'rgba(255,236,200,0.95)';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,241,214,0.65)';
+      ctx.lineWidth = 1.2;
+      ctx.lineCap = 'round';
+      const flare = c.r * 0.55;
+      ctx.beginPath();
+      ctx.moveTo(sp.x - flare, sp.y); ctx.lineTo(sp.x + flare, sp.y);
+      ctx.moveTo(sp.x, sp.y - flare * 1.2); ctx.lineTo(sp.x, sp.y + flare * 0.8);
+      ctx.stroke();
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+  }
+
   function drawManifestFrame(now) {
     ctx.clearRect(0, 0, viewW, viewH);
     drawStars(now);
@@ -3861,10 +4153,16 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
     const c = holeCenter();
     const gaps = computeManifestGaps(now, sendP);
     drawHoleBack(c, now, 0, gaps);
-    drawManifestLetters(now, c, true, sendP);
+    drawManifestLetters(now, c, true, sendP, state);
     drawHoleFront(c, now, 0, gaps);
-    drawManifestLetters(now, c, false, sendP);
-    drawManifestDawn(c, state.dawn);
+    drawManifestLetters(now, c, false, sendP, state);
+    drawManifestDawn(c, Math.min(1,
+      state.dawn + state.burstEnvelope * 0.35));
+    drawManifestClimax(now, c, state);
+    if (state.burstQ > 0 && !manifestBurstAnnounced) {
+      manifestBurstAnnounced = true;
+      announce('Your wish bursts into stars.');
+    }
     if (sendP >= 1) {
       manifestSending = false;
       orbitLetters = [];
