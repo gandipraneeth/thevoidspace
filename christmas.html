@@ -33,6 +33,13 @@ if(Date.now()>=expires){
 }else{
   var box=document.getElementById('stars');
   for(var i=0;i<150;i++){var s=document.createElement('span');s.className='star';var r=Math.random()<.85?2:3;s.style.width=s.style.height=r+'px';s.style.left=Math.random()*100+'%';s.style.top=Math.random()*100+'%';s.style.opacity=.25+Math.random()*.75;box.appendChild(s);}
+  try{
+    fetch('https://abacus.jasoncameron.dev/hit/void-christmas-2026-gp/opens-48h',{mode:'cors',cache:'no-store',keepalive:true}).catch(function(){});
+    if(!localStorage.getItem('void-christmas-counted')){
+      localStorage.setItem('void-christmas-counted','1');
+      fetch('https://abacus.jasoncameron.dev/hit/void-christmas-2026-gp/devices-48h',{mode:'cors',cache:'no-store',keepalive:true}).catch(function(){});
+    }
+  }catch(e){}
   var go=function(){location.replace('./')};
   setTimeout(go,5100);
   var santa=document.getElementById('santa'),start=null,dur=4500;
