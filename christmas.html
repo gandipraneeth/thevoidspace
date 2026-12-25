@@ -43,7 +43,7 @@ if(Date.now()>=expires){
     var x=W*1.15-t*W*1.45;
     var y=H*.30;
     santa.style.opacity=t<.04?t/.04:(t>.96?(1-t)/.04:1);
-    santa.style.transform='translate3d('+(x-santa.offsetWidth/2)+'px,'+(y-santa.offsetHeight/2)+'px,0) rotate(-10deg)';
+    santa.style.transform='translate3d('+(x-santa.offsetWidth/2)+'px,'+(y-santa.offsetHeight/2)+'px,0) rotate(-22deg)';
     if(t<1)requestAnimationFrame(fly);
   };
   requestAnimationFrame(fly);
