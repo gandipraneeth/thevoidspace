@@ -7,14 +7,14 @@
 body{margin:0;background:#000;color:#fff;font-family:Calibri,Arial,sans-serif;overflow:hidden}
 #stars{position:fixed;inset:0}
 .star{position:absolute;background:#fff;border-radius:50%}
-#wish{position:fixed;top:9%;left:0;right:0;text-align:center;padding:0 20px;z-index:3;animation:wishfade 5.6s ease forwards}
+#wish{position:fixed;top:9%;left:0;right:0;text-align:center;padding:0 20px;z-index:3;animation:wishfade 5.1s ease forwards}
 #wish h1{font-size:clamp(38px,9vw,72px);margin:0 0 10px;font-weight:700}
 #wish p{font-size:clamp(18px,4.5vw,28px);color:#ddd;margin:0}
 @keyframes wishfade{0%,52%{opacity:1}78%,100%{opacity:0;transform:translateY(-14px)}}
 #hole{position:fixed;left:50%;top:60%;width:min(54vw,340px);aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid #f5d6a0;border-radius:50%;background:#000;z-index:1;box-shadow:0 0 70px rgba(212,164,90,.35)}
 #ring{position:fixed;left:50%;top:60%;width:min(96vw,760px);height:min(24vw,170px);transform:translate(-50%,-50%) rotate(-5deg);border:2px solid rgba(226,183,105,.85);border-radius:50%;z-index:0;box-shadow:0 0 45px rgba(212,164,90,.35),inset 0 0 45px rgba(212,164,90,.25)}
-#santa{position:fixed;left:0;top:0;width:min(62vw,400px);z-index:2;mix-blend-mode:screen;pointer-events:none;opacity:0;will-change:transform}
-#brand{position:fixed;bottom:7%;left:0;right:0;text-align:center;color:#e8be6e;letter-spacing:3px;font-weight:700;z-index:3;animation:brand 5.6s ease forwards}
+#santa{position:fixed;left:0;top:0;width:min(54vw,340px);z-index:2;mix-blend-mode:screen;pointer-events:none;opacity:0;will-change:transform}
+#brand{position:fixed;bottom:7%;left:0;right:0;text-align:center;color:#e8be6e;letter-spacing:3px;font-weight:700;z-index:3;animation:brand 5.1s ease forwards}
 @keyframes brand{0%,55%{opacity:0}80%,100%{opacity:1}}
 #closed{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px}
 #closed p{color:#bbb;line-height:1.5}
@@ -34,20 +34,16 @@ if(Date.now()>=expires){
   var box=document.getElementById('stars');
   for(var i=0;i<150;i++){var s=document.createElement('span');s.className='star';var r=Math.random()<.85?2:3;s.style.width=s.style.height=r+'px';s.style.left=Math.random()*100+'%';s.style.top=Math.random()*100+'%';s.style.opacity=.25+Math.random()*.75;box.appendChild(s);}
   var go=function(){location.replace('./')};
-  setTimeout(go,5600);
-  var santa=document.getElementById('santa'),start=null,dur=5000;
+  setTimeout(go,5100);
+  var santa=document.getElementById('santa'),start=null,dur=4500;
   var fly=function(ts){
     if(!start)start=ts;
     var t=Math.min((ts-start)/dur,1);
-    var e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
     var W=innerWidth,H=innerHeight;
-    var x0=W*1.18,y0=H*.30,x1=W*.50,y1=H*.10,x2=W*-.22,y2=H*.34;
-    var x=(1-e)*(1-e)*x0+2*(1-e)*e*x1+e*e*x2;
-    var y=(1-e)*(1-e)*y0+2*(1-e)*e*y1+e*e*y2;
-    var dx=2*(1-e)*(x1-x0)+2*e*(x2-x1),dy=2*(1-e)*(y1-y0)+2*e*(y2-y1);
-    var ang=Math.atan2(dy,dx)*180/Math.PI-180;
-    santa.style.opacity=t<.05?t/.05:(t>.92?(1-t)/.08:1);
-    santa.style.transform='translate('+(x-santa.offsetWidth/2)+'px,'+(y-santa.offsetHeight/2)+'px) rotate('+ang+'deg)';
+    var x=W*1.15-t*W*1.45;
+    var y=H*.30;
+    santa.style.opacity=t<.04?t/.04:(t>.96?(1-t)/.04:1);
+    santa.style.transform='translate3d('+(x-santa.offsetWidth/2)+'px,'+(y-santa.offsetHeight/2)+'px,0)';
     if(t<1)requestAnimationFrame(fly);
   };
   requestAnimationFrame(fly);
