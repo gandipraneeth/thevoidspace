@@ -1,6 +1,6 @@
 # App Rule Book
 
-**Version:** 1.1 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
+**Version:** 1.2 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
 **Purpose:** One rule book for every app we make: design, UI, price, marketing, trust, store launch, and quality.  
 **Goal:** The app must be good first. Premium look second. Premium price only after both are true.
 
@@ -39,6 +39,11 @@ A stranger opens the app. In 5 seconds they must know:
 3. What do I tap first?
 
 If any answer is unclear, the first screen fails. Fix the first screen before adding features.
+
+Two first-impression tests, both cheap and brutal:
+
+- **Squint/blur test:** Blur the first screen. What must survive is one big shape, one accent, one hero. Template screens dissolve into mush; designed screens still read. Run it on the app icon, store screenshots, and landing hero too.
+- **Flash test:** Show the first screen for a blink, then ask a stranger which of two versions they would tap. Quality is judged in the first frame, before understanding. The 5 seconds decide understanding; the first frame already decides quality.
 
 ### Locked rules
 
@@ -102,6 +107,11 @@ More features do not make an app premium. More gold, more gradients, more animat
 - Real artwork over empty gradients. The hero image decides fast; make it the best asset in the app.
 - No stretched, blurry, or cropped-wrong images on any phone size.
 - Faces and figures must look dignified and correct. Wrong hands, wrong text, or distorted faces kill trust instantly.
+- **Category metaphor from the product itself:** The hero scene explains the business without words — a bento box filling slot by slot, flavours lining up, treehouses glowing like fruit. If the hero could belong to any app, it belongs to no app.
+- **One persistent hero object (test):** Keep one product object anchored while scenes change around it. Identity comes from the object, not decoration. Strong for product and brand apps, wrong for utility screens.
+- **Colour world (test with caution):** One saturated colour field makes a brand recognisable from a thumbnail. Works on marketing surfaces; inside the app it can fight contrast, calm, and 60/30/10 restraint. Loud is not automatically premium.
+- **Giant word as layout (test):** Brand word set huge behind the subject. Hero and marketing screens only, never body UI.
+- **Three-beat headline (test):** Short verb triplets carry rhythm in landing and store copy. Use once per app; it turns cheesy fast.
 
 ### 3.5 Screens people forget
 
@@ -144,6 +154,7 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - **Respect reduced-motion settings.** Less motion, same clarity.
 - Haptics: small, rare, meaningful — success, selection, warning. Buzzing on every tap feels cheap.
 - Sound: off by default unless sound is the product. Never surprise the user with audio.
+- **One signature motion per app:** One memorable motion tied to the product story — bottles roll and each flavour names itself, a bento fills slot by slot. Motion demonstrates the product, never decorates. One signature, everything else calm.
 
 ---
 
@@ -217,6 +228,11 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - Build the share moment into the app: a result worth sending to a friend, shared only by the user's own tap.
 - Landing page mirrors the store promise: same words, same hero, one download action.
 - Launch where the users already are. A small right audience beats a big wrong one.
+- **A/B rounds demo (test):** Generic version vs designed version, blurred first then sharp, with an action question per round: "Which one would you book?" Strong before/after format — but the opponent must be honest. Rigged strawmen are hype, not evidence.
+- **Comment-a-keyword CTA (test):** "Comment one word to get the tool," one action, one word, link delivered by message. Use only when the delivered thing is genuinely useful, never as fake scarcity or pure engagement farming.
+- **One save-worthy frame per post:** Design one frame worth saving or screenshotting and sending to a friend.
+- **Closing choice question (test):** End demos with a genuine either/or question. Cheap comment driver; keep it real, not bait.
+- **Free-browse funnel:** Free tier lets users browse the full library; the value gate sits elsewhere. Matches our rule: free must be genuinely useful.
 
 ### 8.3 Positioning
 
@@ -301,6 +317,7 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 8. Test the bad days: offline, server down, payment failed, empty account, first launch, update from old version.
 9. Verify on the exact link and build the user will open. Fixed in one place is not fixed everywhere.
 10. QA gate before publish: **PASS**, **CONDITIONAL PASS** with named risks, or **BLOCKED**. No silent shipping past a block.
+11. First-impression QA: squint/blur test and flash test on first screen, icon, and store screenshots before publish. If blur kills it, redesign it.
 
 ---
 
@@ -314,6 +331,10 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - Backups of signing keys, store credentials, and source are load-bearing. Keep them safe and separate.
 - Measure the few numbers that matter: activation (first result reached), paywall conversion, trial-to-paid, refunds, retention, crashes. Ignore vanity counts.
 - Small fix, small process. Big launch, full gate. Process size matches risk.
+- **Art-direction spec before generation:** Template look comes from thin specs, not from the tool. Before any AI-built screen, the project Black Book carries a written spec in this shape: 0 Concept, 1 Art Direction, 2 Typography, 3 Layout, 4 Motion. Named concept plus written rules is what makes output non-generic. Serious specs run to hundreds of lines; that hidden work is the real work.
+- **Name the direction:** Every app's art direction gets a name and category in its Black Book, so taste is discussable and reusable instead of re-argued per screen.
+- **Direction first, generation second:** Taste decision happens before building, not after. Pick the direction, then build to it.
+- **Rejected hype, permanently:** "One prompt" framing when the prompt is a long curated spec; agency-price claims with no client, conversion, or QA evidence; rigged A/B comparisons; "add the name and send" delivery with no testing, accessibility, rights, or support step. We keep the spec lesson and reject the framing.
 
 ---
 
@@ -376,4 +397,6 @@ These are CTO proposals in this draft. They become locked only after CEO approva
 - v1.0 (2026-12-26): first draft. Design, UI, pricing, marketing, trust, store, QA, premium scorecard.
 - v1.1 (2026-12-26): reel-pointers document received and read fully (17 pages). Pointers filed category-wise; most were already in v1.0 and were merged as duplicates. New matter added: navigation pattern menu, worked 60/30/10 palette examples with hex codes, paywall webhook/server-check test, Apple $99/year fee, Guideline 4.2 native-value proof, nine classic rejection reasons, support-link and day-one version-gate rules. No usernames kept.
 
-*End of version 1.1. Next version grows from reels and ideas filed in this chat, category by category.*
+- v1.2 (2026-12-26): account sweep, 19 of 19 reels fully read (caption, transcript, on-screen text). Honest headline: the account is an ad channel for one art-direction prompt library, 14 of 19 reels the same demo with different fictional brands; nothing on pricing, paywall, store review, retention, privacy, or QA. New matter filed: squint/blur and flash first-impression tests, category metaphor, persistent hero object, colour world caution, giant-word hero, three-beat headline, one signature motion, A/B rounds and comment-keyword marketing formats with honesty limits, save-worthy frame, closing choice question, art-direction spec sections for Black Books, named direction. Rejected as hype: "one prompt" framing, agency-price claims, rigged comparisons, send-without-QA delivery. No usernames kept.
+
+*End of version 1.2. Next version grows from reels and ideas filed in this chat, category by category.*
