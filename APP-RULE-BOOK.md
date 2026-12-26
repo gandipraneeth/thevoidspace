@@ -1,6 +1,6 @@
 # App Rule Book
 
-**Version:** 1.2 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
+**Version:** 1.3 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
 **Purpose:** One rule book for every app we make: design, UI, price, marketing, trust, store launch, and quality.  
 **Goal:** The app must be good first. Premium look second. Premium price only after both are true.
 
@@ -58,6 +58,16 @@ Two first-impression tests, both cheap and brutal:
 
 More features do not make an app premium. More gold, more gradients, more animation, and more screens usually make it look cheaper. Restraint is the premium signal: fewer things, each one finished.
 
+### De-slop checklist
+
+Run before any screen is called done:
+
+- Drop the purple-blue gradient. Say what the app actually does, no "elevate your journey" words.
+- Font with character. Show the real product, not a floating 3D shape.
+- Break the centred template layout. One clear button, with price in the label when money follows: "Buy a bottle $12" beats "Get started."
+- Cut emoji cards. Delete fake stats; state something true instead.
+- AI-slop giveaways — the cluster is the tell, no single item is a sin alone: purple-blue gradients, excessively rounded corners, default template font, pill buttons everywhere, glowing effects, bento grids, frosted glass, oversized bold headlines, floating 3D shapes, thin outline icons, gradient text, generic stock, repeated section backgrounds, overused shadows, generic palettes.
+
 ---
 
 ## 2. Product rules — good before beautiful
@@ -91,6 +101,8 @@ More features do not make an app premium. More gold, more gradients, more animat
 - Few text sizes. Same kind of text always looks the same size and weight everywhere.
 - Support large system text sizes without breaking the layout.
 - Short lines. Short words. No corporate English. Explain like to a kid: first screen, tap this, this happens.
+- **Tabular numbers:** lock digit widths so prices, timers, and counts do not dance when they change.
+- **Balance headlines** so no lonely last word hangs on its own line.
 
 ### 3.3 Space, shape, and consistency
 
@@ -100,6 +112,10 @@ More features do not make an app premium. More gold, more gradients, more animat
 - Icons: one icon style, one stroke weight, clear meaning. If an icon needs a label to be understood, add the label.
 - Touch targets at least about 44 points. Main actions live in thumb reach at the bottom where possible.
 - Align everything to a grid. One misaligned card breaks the premium feeling.
+- **Nested radius:** inner corner radius = outer radius minus padding. Matching radii on nested cards look wrong.
+- **Layered shadows:** one big shadow looks fake. Stack 3–4 faint shadows like real light.
+- **Optical centring:** perfectly centred can look wrong (a play button needs a nudge). Trust eyes over math for icons in circles.
+- Translucent borders blend with any background better than painted-on grey (test).
 
 ### 3.4 Images and artwork
 
@@ -137,7 +153,10 @@ Every app must design these, not leave them default:
 7. **Sign-in done right:** no Sign In / Sign Up tabs, Apple and Google first where offered, one clear email button, privacy and terms at the bottom, "last used" badge when helpful. Controls in thumb reach.
 8. **Permissions at the moment of need.** Ask for notifications, photos, or location only when the user taps the feature that needs it, with one plain line why.
 9. **Delete and cancel are easy.** If leaving is hard, trust dies and reviews say so. Easy exit is a premium feature.
-10. **The app remembers.** Last position, saved items, progress, and settings survive closing the app.
+10. **The app remembers.** Last position, saved items, progress, and settings survive closing the app. Preserve scroll position on back; recently viewed is one tap away (test).
+11. **Main button always in the same spot.** Thumb memory builds fast; moving the main action breaks it.
+12. **Sticky filters on list screens:** filter chips stay visible showing what is applied, result count and clear-all in one tap.
+13. **Use extra width, do not stretch:** on wide or foldable screens, content one side and actions the other beats one stretched column (test).
 
 ---
 
@@ -154,6 +173,10 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - **Respect reduced-motion settings.** Less motion, same clarity.
 - Haptics: small, rare, meaningful — success, selection, warning. Buzzing on every tap feels cheap.
 - Sound: off by default unless sound is the product. Never surprise the user with audio.
+- **Timing numbers:** stagger list rows about 50 ms apart; dropdowns 150–250 ms; popovers start at 0.95 scale, never 0; exits shorter than entrances. Respond under 400 ms (Doherty threshold) or it feels broken.
+- **Named laws:** Fitts's law — big and close beats tiny and far. Hick's law — every extra choice slows the decision; cut the menu.
+- Animation craft: squash-and-stretch, anticipation wind-up, follow-through settle, arcs not straight lines, ease-in-out for on-screen moves. No bounce on everyday UI; a delete dialog should not jiggle. Save bounce for delight.
+- Expand the same element instead of swapping it, so the eye never loses it. Practical transitions to pick from, few per app: hold-to-confirm for safer deletes, OTP auto-advance, button morphs into progress, skeleton hands off to real content, origin-aware menus, checkmark draw, toast stack. A transition catalogue is a menu, never a checklist.
 - **One signature motion per app:** One memorable motion tied to the product story — bottles roll and each flavour names itself, a bento fills slot by slot. Motion demonstrates the product, never decorates. One signature, everything else calm.
 
 ---
@@ -167,6 +190,8 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 5. Error and empty messages tell the user what to do next, in friendly plain words.
 6. Button labels say what happens: "Start free trial," "Download for offline," not "Continue" when money follows.
 7. If we do not know what to write, we ask. We never ship a blank or placeholder.
+8. **Explain disabled buttons:** show why the user cannot continue yet, beside the button.
+9. Errors explain the fix: "enter a valid email" beats "invalid input." 
 
 ---
 
@@ -191,6 +216,14 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 6. Close button visible and honest. No fake close buttons, no guilt text, no countdown pressure we invented.
 7. Localized pricing per country where the store allows it. One US price for the whole world leaves money and users behind.
 8. Test price like a feature: change one thing, watch conversion and refunds, keep the winner. Opinions do not set price. Evidence does.
+
+### Premium price presentation
+
+- Small, understated, clean whole numbers. No .99 games. Minimal emphasis; the product sells, not the price. A giant loud price is a discount-store signal.
+- Per-use framing (price per day, per serving) only beside the full price, with the usage assumption stated. Framing that hides the total is a dark pattern.
+- Value/You-Pay framing beats a giant slash price (test).
+- Never undercut your own plan: a sale or intro offer better than the subscription kills the reason to subscribe (test in trial design).
+- Best offer above the fold, threshold clear per region and currency. A buried offer is an invisible offer.
 
 ### 7.3 After payment
 
@@ -234,6 +267,14 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - **Closing choice question (test):** End demos with a genuine either/or question. Cheap comment driver; keep it real, not bait.
 - **Free-browse funnel:** Free tier lets users browse the full library; the value gate sits elsewhere. Matches our rule: free must be genuinely useful.
 
+- **Share-preview QA:** before publishing any link, check how it looks shared — image not cut, title not truncated. Every post needs its share image, title, and description set on purpose.
+- **Citable content:** clear information, original sources, real statistics, clear headings, specific dates. This is what AI answers and search engines cite. Question-led pages: one best helpful page per real customer question.
+- **AI-search visibility (test):** users now ask AI assistants, not only search engines. Landing content should answer the exact questions people ask AI. Inside stores, ASO still rules.
+- **Interactive demo beats bullets:** let the user tap and feel the difference instead of reading claims. Transfers straight to onboarding.
+- **Competitor ad research (test):** public ad libraries show longest-running ads; long-running usually means working. Study positioning, never copy claims.
+- **Reddit conduct:** show up in real conversations, human language, add value first. Communities spot promotion instantly. Astroturfing is rejected, permanently.
+- **Rejected:** anti-thumbnail clickbait that starts an argument the content must finish. It fights premium trust.
+
 ### 8.3 Positioning
 
 - Know the one line: who it is for, what result it gives, and what pain it removes. If we cannot say it in one line, marketing will wander.
@@ -250,6 +291,7 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 4. Progress the user can see: saved items, history, completion, growth. People return to what they built.
 5. Updates users can feel. Release notes in plain benefit words, not "bug fixes and improvements" every time.
 6. Win-back with value, not pressure: show what is new since they left.
+7. **Leave-and-get-notified:** long jobs (export, generation) let the user leave and ping when ready. Never trap the user on a spinner screen.
 
 ---
 
@@ -264,6 +306,9 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - If user data is stored on a server: row-level security on, tested with a second user account trying to see the first user's data. Daily backups, tested restore.
 - Sandbox and test payments never touch live money. Test mode stays test mode.
 - Support contact is real and answered. Silence after payment is the fastest way to lose a premium name.
+- **Undo over confirm** for low-risk actions, with a short undo window. Confirm dialogs are for truly destructive actions.
+- **Form cluster:** mark optional fields; format hints before the error; inline validation when leaving a field, not a wall of red at submit; smart defaults prefilled; autocomplete where it helps; password rules shown upfront, paste allowed, show-password toggle.
+- **Contrast every state:** hover, disabled, placeholder, text over images — not only normal text. Visible keyboard focus. Selected states obvious with checkmark and border, never colour alone. Destructive actions separated from save and continue.
 
 ---
 
@@ -316,6 +361,9 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 7. Test the money path end to end: trial start, reminder, charge, restore, cancel, refund, delete account.
 8. Test the bad days: offline, server down, payment failed, empty account, first launch, update from old version.
 9. Verify on the exact link and build the user will open. Fixed in one place is not fixed everywhere.
+10. **Ten loading states, designed not default:** prefetch on intent; optimistic UI (update now, server catches up); blur-up images, never a blank box; reserved space so layout never jumps; no white flash between screens; streaming results shown as found; honest progress percentage; preload the next batch; auto-retry with countdown on disconnect; leave-and-get-notified for long jobs. Text and prices render first, images load behind.
+11. Image discipline: modern formats, compressed before upload. Session-replay or heatmap tools only with clear consent; privacy rule stands.
+12. Reliability parable: retries and health checks can stampede a recovering system. Retry with backoff and jitter; monitoring must never kill capacity.
 10. QA gate before publish: **PASS**, **CONDITIONAL PASS** with named risks, or **BLOCKED**. No silent shipping past a block.
 11. First-impression QA: squint/blur test and flash test on first screen, icon, and store screenshots before publish. If blur kills it, redesign it.
 
@@ -334,6 +382,9 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - **Art-direction spec before generation:** Template look comes from thin specs, not from the tool. Before any AI-built screen, the project Black Book carries a written spec in this shape: 0 Concept, 1 Art Direction, 2 Typography, 3 Layout, 4 Motion. Named concept plus written rules is what makes output non-generic. Serious specs run to hundreds of lines; that hidden work is the real work.
 - **Name the direction:** Every app's art direction gets a name and category in its Black Book, so taste is discussable and reusable instead of re-argued per screen.
 - **Direction first, generation second:** Taste decision happens before building, not after. Pick the direction, then build to it.
+- Convert text-only documents to Markdown before feeding them to AI tools; keep the original only when charts or tables are the point. Cheaper, cleaner, fewer errors.
+- Named style presets in the Black Book are good process. Calling them "secret codes" is marketing; they are prompt shorthand, same lesson as the art-direction spec.
+- Pay-for-success pricing is worth testing for AI features: failed generations free, charge only for results. Conversion bought by constant promos brings bargain hunters, not loyal customers. More features is not growth; it cannibalises the hero and makes operations harder.
 - **Rejected hype, permanently:** "One prompt" framing when the prompt is a long curated spec; agency-price claims with no client, conversion, or QA evidence; rigged A/B comparisons; "add the name and send" delivery with no testing, accessibility, rights, or support step. We keep the spec lesson and reject the framing.
 
 ---
@@ -399,4 +450,6 @@ These are CTO proposals in this draft. They become locked only after CEO approva
 
 - v1.2 (2026-12-26): account sweep, 19 of 19 reels fully read (caption, transcript, on-screen text). Honest headline: the account is an ad channel for one art-direction prompt library, 14 of 19 reels the same demo with different fictional brands; nothing on pricing, paywall, store review, retention, privacy, or QA. New matter filed: squint/blur and flash first-impression tests, category metaphor, persistent hero object, colour world caution, giant-word hero, three-beat headline, one signature motion, A/B rounds and comment-keyword marketing formats with honesty limits, save-worthy frame, closing choice question, art-direction spec sections for Black Books, named direction. Rejected as hype: "one prompt" framing, agency-price claims, rigged comparisons, send-without-QA delivery. No usernames kept.
 
-*End of version 1.2. Next version grows from reels and ideas filed in this chat, category by category.*
+- v1.3 (2026-12-26): e-commerce/UX account sweep, partial and stated plainly — 50 most recent reels fully read, 114 older caption-scanned only, not a complete sweep. New matter filed: de-slop checklist and AI-slop giveaways, nested radius, layered shadows, optical centring, tabular numbers, headline balance, sticky filters, motion timing numbers (50 ms stagger, 150–250 ms dropdowns, 0.95 popover, 400 ms Doherty), Fitts and Hick laws, explain-disabled-buttons, premium price presentation with per-use honesty limit, share-preview QA, citable content, interactive demo over bullets, Reddit conduct, leave-and-get-notified, undo over confirm, form cluster, contrast every state, ten loading states, text-before-assets, retry backoff. Rejected: anti-thumbnail clickbait, secret-code framing, paid-link SEO tactics, sponsored superlative claims, e-commerce-only tactics that do not transfer to apps. No usernames kept.
+
+*End of version 1.3. Next version grows from reels and ideas filed in this chat, category by category.*
