@@ -1,6 +1,6 @@
 # App Rule Book
 
-**Version:** 1.3 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
+**Version:** 1.4 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
 **Purpose:** One rule book for every app we make: design, UI, price, marketing, trust, store launch, and quality.  
 **Goal:** The app must be good first. Premium look second. Premium price only after both are true.
 
@@ -58,6 +58,20 @@ Two first-impression tests, both cheap and brutal:
 
 More features do not make an app premium. More gold, more gradients, more animation, and more screens usually make it look cheaper. Restraint is the premium signal: fewer things, each one finished.
 
+### Onboarding structure that converts without lying
+
+- Winning slide order: What's your goal? → You're in the right place → Why do you want this? → Say their reason back, then promise the plan. Welcome screen shows the app, not a logo animation.
+- **Sign-in as a sheet, not a full screen** — smaller ask, higher completion. Sign-in after value or after payment; optional sign-in is the biggest drop-off fix there is.
+- Question rules: one question per screen, binary choices over typing, easiest first, never ask name, inputs feel native. Answers must visibly build the plan, or do not ask.
+- Structure menu (test): Calibration (goal, why) → Plan creation → Commitment → Testimonial → Paywall. Goal commitment screen — goal, target date, hold-to-commit fill — is a test, not a trap.
+- Metric ladder as the app grows: judge onboarding by completion, then download-to-paid, then revenue per user, then activation and day-one retention. Slide count is not quality: 20–40 slide sunk-cost onboarding fights our 5-second clarity rule and stays **rejected for premium** unless CEO decides otherwise.
+- **Rejected deception, permanently:** fake plan-loading (labor illusion), blurred insights as curiosity bait, sunk-cost pressure. Same family as fake countdowns.
+
+- Feedback-only screens make forms feel endless: cut them, use toasts. Interactive tour is an anti-pattern; needing one means earlier design failed. Busy screens cause tours; cut options and tours become unnecessary.
+- Optional fields later: every optional onboarding field forces a decide-or-skip choice. Short onboarding first, home summary with progress for optional bits after.
+- Home is today's action, not product promotion. Design for distracted, stressed, in a rush. Cut half the copy; notes littered everywhere stop people reading anything.
+- **App-or-not gate, five questions:** just sharing information? desk-only? once-only? must work wherever people are? must stay connected to their life? Ask the best way to solve this, not how to make it an app.
+
 ### De-slop checklist
 
 Run before any screen is called done:
@@ -103,6 +117,8 @@ Run before any screen is called done:
 - Short lines. Short words. No corporate English. Explain like to a kid: first screen, tap this, this happens.
 - **Tabular numbers:** lock digit widths so prices, timers, and counts do not dance when they change.
 - **Balance headlines** so no lonely last word hangs on its own line.
+- Form text at least 16px, or phones auto-zoom on tap. Floating labels lift smaller, never disappear.
+- Five text styles maximum per app. One grid, same few gaps everywhere. One accent color, used sparingly and on purpose — twice on a screen is a good test.
 
 ### 3.3 Space, shape, and consistency
 
@@ -116,6 +132,16 @@ Run before any screen is called done:
 - **Layered shadows:** one big shadow looks fake. Stack 3–4 faint shadows like real light.
 - **Optical centring:** perfectly centred can look wrong (a play button needs a nudge). Trust eyes over math for icons in circles.
 - Translucent borders blend with any background better than painted-on grey (test).
+- **Cards only behind tappable things.** Delete card stripes, colored circles behind icons, emoji where icons belong, and any element carrying no information.
+- **Every color gets a job:** one meaning per color, stated in the Black Book. Colors only where they mean something.
+- **Brand-first home screen:** name and logo on top, not a generic greeting. One brand color only where eyes go. Main number is the hero. Reuse the logo shape inside charts and controls.
+- Name the aesthetic and its light source before generating anything (for example neon minimalism: one subject, one color, one light; glow must come from something real). A style menu is a menu, not a default; several named styles are slop-adjacent themselves.
+- **Dashboard craft:** goals not vanity totals, goal progress as ring, small chart each instead of five lines in one, fewer gridlines, widget titles, mobile order by importance.
+- **Table craft:** merge name and contact with avatar, delete mostly-same columns, flag only unusual rows, frequent actions visible and rare ones in menus, mobile row becomes a card with less information.
+- Profile page is about the person: picture, rank, best stats first; rare switches on their own pages; plain rows over outlined cards; loudest button must be the most important or it shrinks.
+- Too many buttons: main actions in a bottom thumb panel, occasional actions behind a menu, once-only questions in a drawer, focus state gets its own screen.
+- **Rank user journeys** by importance and frequency; visual hierarchy follows that order. Venue lens (test): design for the room and posture — hearth, workbench, reading nook, anywhere — not only the screen.
+- Mobile landing: hide the menu, keep logo plus one button, words and button low near the thumb, photo faded behind words.
 
 ### 3.4 Images and artwork
 
@@ -156,7 +182,9 @@ Every app must design these, not leave them default:
 10. **The app remembers.** Last position, saved items, progress, and settings survive closing the app. Preserve scroll position on back; recently viewed is one tap away (test).
 11. **Main button always in the same spot.** Thumb memory builds fast; moving the main action breaks it.
 12. **Sticky filters on list screens:** filter chips stay visible showing what is applied, result count and clear-all in one tap.
-13. **Use extra width, do not stretch:** on wide or foldable screens, content one side and actions the other beats one stretched column (test).
+13. Tab-bar menu (test): floating pill, center notch with main action in the scoop, expanding label on tap, rising bump, morphing pill. Novelty never beats thumb memory.
+14. **Dead ends kill apps:** delete anything users cannot actually use — dead View All buttons, unavailable-feature sections. Never tease what is not built.
+15. **Use extra width, do not stretch:** on wide or foldable screens, content one side and actions the other beats one stretched column (test).
 
 ---
 
@@ -217,6 +245,20 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 7. Localized pricing per country where the store allows it. One US price for the whole world leaves money and users behind.
 8. Test price like a feature: change one thing, watch conversion and refunds, keep the winner. Opinions do not set price. Evidence does.
 
+- Action labels over problem labels: say what to do, not only what is wrong. Errors under the field in plain words.
+- **Wait narration:** long waits narrate real steps or send the user back into the app with a background notice. Never leave them unsure whether leaving cancels the job.
+
+### Paywall that earns trust
+
+- **Note from the team** — a short honest human note — is a locked candidate for premium paywalls. Goal-focused copy in the user's own words; best real review as testimonial; trial timeline in three beats: free today, reminder, charge day.
+- Feature-list paywalls are the weakest form. Discount front-center belongs on exit or sale screens only, never as the main face.
+- **Removal-risk dark patterns, never ship:** fake countdown or markdown, "one-time" offer that returns, trial missing price or billing date or cancel steps (all three required), hidden or delayed close button, weekly price that bills yearly, free-trial toggle tricks.
+- Hard-paywall decision rule (test, CEO call): do free users make the app better for payers? Yes, free tier. No, hard paywall is defensible. It conflicts with our free-complete-small-result proposal, so it does not auto-lock. Paid-to-free is easy; free-to-paid causes backlash.
+
+- **Sixteen payment screens, all designed:** paywall, going to checkout, still confirming, confirmed, cancelled-nothing-taken, already paid, cannot reach payments, receipt email, billing page, change plan, update card, payment failed, cancel plan, ask refund, refund on the way, account on hold. Missing states are where trust dies.
+- Regional pricing bands (test): honest country bands where AI or service cost differs, never a lesser-feeling app for poorer regions.
+- Paywall-close exit survey (test): route by reason, offer more free value for try-more. **Instant half-price on close is rejected for premium:** it trains reject-to-get-discount and insults full-price buyers.
+
 ### Premium price presentation
 
 - Small, understated, clean whole numbers. No .99 games. Minimal emphasis; the product sells, not the price. A giant loud price is a discount-store signal.
@@ -273,6 +315,25 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - **Interactive demo beats bullets:** let the user tap and feel the difference instead of reading claims. Transfers straight to onboarding.
 - **Competitor ad research (test):** public ad libraries show longest-running ads; long-running usually means working. Study positioning, never copy claims.
 - **Reddit conduct:** show up in real conversations, human language, add value first. Communities spot promotion instantly. Astroturfing is rejected, permanently.
+- App name carries search terms. First screenshot is never a login screen. Demo video and listing event where the store supports them.
+- **Nine research gold mines:** review sites, forums and comments, search data, feature-request boards, help centres and changelogs, ad libraries, watching the first user on their current tool, front-line staff, papers and engineering blogs.
+- **Rejected:** guarantee-and-scarcity pitches ("results in 6 months or free, only 4 spaces") as a model. Unverifiable promise plus pressure is not premium.
+- **Screenshot slot order:** 1 = the app in one sentence, 2 = main function, 3 = viral feature, rest = competitor gaps. Flowing brand background across slots, best number on top, real mockups not AI renders, headline readable at search size, A/B test in the store console.
+- **Viral-feature test:** understandable with no explanation, uses something of theirs, result has an opinion people challenge, friend asks to try it. Judge promotion by downloads and revenue, never views. Five concepts times five hooks; first 10 seconds carry the hook; outcome not features; never hide the viral feature.
+- **First 1,000 users (test):** many small creators over one big name, creator codes with commission, search ads on competitor names, invite links, community replies disclosing you built it. Mass-DM volume is spam-adjacent and rejected.
+- **Visible, not exposed:** work online, family offline. One great photo consistently everywhere, one clear bio everywhere, talk business not personal life, let users and partners tell the story. Audit what search and AI answers show for the app and founder name, fix it proactively; invisibility lets others define you.
+- **Free subdomains are for testing, never the premium face:** free subdomain services (DigitalPlat suffixes, DNSHE, isroot.in, pp.ua, is-a.dev and similar, catalogued in the free-for-dev list) are fine for prototypes, staging, and throwaway support pages. A flagship or paid app on a free subdomain reads cheap and can vanish with the provider; the real name gets its own domain. Free-tier catalogues are a launch-cost menu, read every limit before depending on one.
+- **Claim the name everywhere as one launch step:** store name, domain, same handle on every platform, trademark check — before someone else does.
+- **AI presenter disclosure:** any AI face or voice in promotion is labeled as AI, sources credited. Real story beats AI-slop content; authenticity claims from reels are cited claims only, verified before public use.
+- The show is the ad (test): build-in-public content promotes the maker and process first, product second, inside our honesty limits. Adjacency (test): launch where users already gather; borrowed attention from placement is fine, staged drama is not.
+- Audience is not revenue: fame without a product behind it does not pay. Attention serves the app, never replaces it.
+- **Rejected permanently:** staged media drama, slipping into unrelated coverage, hostage negotiation, "#1 in the world" superlatives, domain-speculation hype.
+- **Show finished work before the pitch:** build the thing from their real details, host a preview link, send that. Check each yourself, keep it to a few, never hundreds. Demo-first, human-checked, low volume.
+- Promotion reel pipeline: Raw / Style / Export folders, 2–3 reference reels define the style, preview before full export, captions kept off the face.
+- Design-system components over random UI, plus an anti-slop audit pass over screens before release. Specific tools are verified for existence and licence before adopting; star counts in reels are claims, not evidence.
+- **"Free" honesty rule:** state total cost — hardware, keys, time, limits — or do not claim free. A $0 tool needing a big GPU is not free.
+- Review that shows disagreement explicitly before the next step (test); persona theatre around it is not the point.
+- Review reciprocity (test with caution): ship the begged-for feature, say "you asked, we built it," then ask after value. Bait buttons that secretly open the review prompt are rejected.
 - **Rejected:** anti-thumbnail clickbait that starts an argument the content must finish. It fights premium trust.
 
 ### 8.3 Positioning
@@ -291,7 +352,11 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 4. Progress the user can see: saved items, history, completion, growth. People return to what they built.
 5. Updates users can feel. Release notes in plain benefit words, not "bug fixes and improvements" every time.
 6. Win-back with value, not pressure: show what is new since they left.
-7. **Leave-and-get-notified:** long jobs (export, generation) let the user leave and ping when ready. Never trap the user on a spinner screen.
+7. **Activation event:** name the single event that best predicts payment or staying. Funnel everything to it in the fewest clicks, track drop-off at every step — that funnel is the second onboarding. Review prompt at first real completion.
+8. Gamification (streaks, XP) is a test, never addiction design. "Almost forced to pay" framing is rejected for premium and calm apps.
+9. **Notification service, three steps:** save the row with a unique key first so it never sends twice; check it is still true before sending, never remind about a finished thing; send with expiry, or it can arrive weeks late. Push only time-sensitive, rest in the in-app bell. Bundle, ease off when ignored, quiet hours, daily limits, learned timing. Notifications are the only time an app speaks first; earn it.
+10. Share reason built in (test): correct but personality-free feels generated. Color and font alone are not identity; weave theme, mascot, or storyline into features, or give a real reason to share results.
+11. **Leave-and-get-notified:** long jobs (export, generation) let the user leave and ping when ready. Never trap the user on a spinner screen.
 
 ---
 
@@ -306,6 +371,10 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - If user data is stored on a server: row-level security on, tested with a second user account trying to see the first user's data. Daily backups, tested restore.
 - Sandbox and test payments never touch live money. Test mode stays test mode.
 - Support contact is real and answered. Silence after payment is the fastest way to lose a premium name.
+- **OWASP Top 10 as pre-launch checklist:** broken access control, misconfiguration, supply chain including AI-hallucinated package names, crypto failures, injection, insecure design and paywall bypass, auth failures, integrity and fake payments, logging failures, exception detail leaks. AI-era additions: slopsquatting, prompt injection, exposed API keys in generated code, excessive agent permissions.
+- **Sixteen login screens, all designed:** sign up, email code, code expired, log in, wrong credentials, forgot, set new password, logged out, too many tries, log out, log out everywhere, change email or password, edit profile, delete account, account deleted. Ready-made auth, never build our own; native sign-in over web redirect, one less losing screen.
+- **AI privacy pattern:** no account, no email, no training on user content, identifiers stripped before any provider, history stays on device. Voice and dictation on-device first; voice never leaves the machine by default.
+- **Risky-action guardrails:** safe mode by default, rule-breaking actions blocked, nothing irreversible until the user explicitly confirms. Clip or reuse only what we have permission to use.
 - **Undo over confirm** for low-risk actions, with a short undo window. Confirm dialogs are for truly destructive actions.
 - **Form cluster:** mark optional fields; format hints before the error; inline validation when leaving a field, not a wall of red at submit; smart defaults prefilled; autocomplete where it helps; password rules shown upfront, paste allowed, show-password toggle.
 - **Contrast every state:** hover, disabled, placeholder, text over images — not only normal text. Visible keyboard focus. Selected states obvious with checkmark and border, never colour alone. Destructive actions separated from save and continue.
@@ -363,7 +432,11 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 9. Verify on the exact link and build the user will open. Fixed in one place is not fixed everywhere.
 10. **Ten loading states, designed not default:** prefetch on intent; optimistic UI (update now, server catches up); blur-up images, never a blank box; reserved space so layout never jumps; no white flash between screens; streaming results shown as found; honest progress percentage; preload the next batch; auto-retry with countdown on disconnect; leave-and-get-notified for long jobs. Text and prices render first, images load behind.
 11. Image discipline: modern formats, compressed before upload. Session-replay or heatmap tools only with clear consent; privacy rule stands.
-12. Reliability parable: retries and health checks can stampede a recovering system. Retry with backoff and jitter; monitoring must never kill capacity.
+12. Crash and support-email alerts land in chat the same day. One dashboard merging support, feedback, and feature requests. Watch real usage and cut unused features.
+13. **Row virtualisation:** rendering, not data, makes lists slow. Visible rows plus buffer, reuse offscreen, stable IDs, preserve scroll height, test with 10,000 items.
+14. **Perceived speed:** tiny image preview with text, real image fades over; cache last screen for instant open, refresh behind; optimistic actions queued offline; upload media while the form is still being filled. Per-section loading: own skeleton, fixed space, per-section error and retry while the rest works; optimistic save with rollback and message.
+15. Testing pyramid: many unit, fewer integration, few end-to-end journeys. Tests from the beginning, not after launch.
+16. Reliability parable: retries and health checks can stampede a recovering system. Retry with backoff and jitter; monitoring must never kill capacity.
 10. QA gate before publish: **PASS**, **CONDITIONAL PASS** with named risks, or **BLOCKED**. No silent shipping past a block.
 11. First-impression QA: squint/blur test and flash test on first screen, icon, and store screenshots before publish. If blur kills it, redesign it.
 
@@ -384,6 +457,12 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - **Direction first, generation second:** Taste decision happens before building, not after. Pick the direction, then build to it.
 - Convert text-only documents to Markdown before feeding them to AI tools; keep the original only when charts or tables are the point. Cheaper, cleaner, fewer errors.
 - Named style presets in the Black Book are good process. Calling them "secret codes" is marketing; they are prompt shorthand, same lesson as the art-direction spec.
+- **MVP ten rules:** one feature at a time; do not build what you can rent; verify demand first; one reason to choose you beats ten nice-to-haves; tests from start; split-test important things; UI needing teaching is too complicated; distribution built into product; scale after users; charge day one.
+- Rent the stack (test as decision frame): rented auth, files, email, payments; relational database when data is relational; know backend cost at 100K users before building.
+- **Agent guardrail:** agents read and deploy, never apply a database migration alone. Bound agent permissions; crash-fix loops keep human review.
+- **Describe v1 in one tweet or it is too complex.** Two-week v1 deadline, cut the rest to v2, real users before perfect.
+- Launch-stack cost menu (test, prices move): analytics, crash reporting, email, payments, paywall tooling, and alerts each have a free or near-free tier; know the stack cost before building, not after.
+- **Niche checklist:** boring but growing, fixes the 1-star reviews of incumbents, built for one person, people already pay, no giants, daily problem, ongoing need, easy to film. More features is not growth (already above).
 - Pay-for-success pricing is worth testing for AI features: failed generations free, charge only for results. Conversion bought by constant promos brings bargain hunters, not loyal customers. More features is not growth; it cannibalises the hero and makes operations harder.
 - **Rejected hype, permanently:** "One prompt" framing when the prompt is a long curated spec; agency-price claims with no client, conversion, or QA evidence; rigged A/B comparisons; "add the name and send" delivery with no testing, accessibility, rights, or support step. We keep the spec lesson and reject the framing.
 
@@ -452,4 +531,14 @@ These are CTO proposals in this draft. They become locked only after CEO approva
 
 - v1.3 (2026-12-26): e-commerce/UX account sweep, partial and stated plainly — 50 most recent reels fully read, 114 older caption-scanned only, not a complete sweep. New matter filed: de-slop checklist and AI-slop giveaways, nested radius, layered shadows, optical centring, tabular numbers, headline balance, sticky filters, motion timing numbers (50 ms stagger, 150–250 ms dropdowns, 0.95 popover, 400 ms Doherty), Fitts and Hick laws, explain-disabled-buttons, premium price presentation with per-use honesty limit, share-preview QA, citable content, interactive demo over bullets, Reddit conduct, leave-and-get-notified, undo over confirm, form cluster, contrast every state, ten loading states, text-before-assets, retry backoff. Rejected: anti-thumbnail clickbait, secret-code framing, paid-link SEO tactics, sponsored superlative claims, e-commerce-only tactics that do not transfer to apps. No usernames kept.
 
-*End of version 1.3. Next version grows from reels and ideas filed in this chat, category by category.*
+- v1.4 (2026-12-26): consumer-app growth account sweep, partial and stated plainly — 50 most recent reels fully read, 15 older caption-scanned only; money claims in reels self-reported and unverified. New matter filed: onboarding slide order with reason-back, sign-in as sheet, question rules, metric ladder, cards-only-tappable, color-has-a-job, brand-first home, named aesthetic and light source, five text styles, tab-bar menu, note-from-team paywall, paywall removal-risk dark-pattern list, hard-paywall decision rule as CEO-call test, screenshot slot order, viral-feature test, first-1,000-users test with mass-DM rejected, activation event, crash/support alerts, one-tweet v1, launch-stack cost menu, niche checklist. Rejected: fake loading, blurred insights, sunk-cost long onboarding for premium, clone-app and rip-ads tactics, streak addiction framing, model hype as evidence. No usernames kept.
+
+- Same-hour addition (2026-12-26): fame/personal-brand account sweep, partial — 50 most recent fully read, 704 older caption-scanned only; zero app design, pricing, store, or QA content, positioning only. Filed: visible-not-exposed, name-search and AI-answer audit, claim name/domain/handles as one launch step, AI presenter disclosure, build-in-public and adjacency as tests, audience-is-not-revenue. Rejected: staged media manipulation, superlatives, domain hype, celebrity-access tactics that do not transfer. CEO rule same day: add only what cto judges right.
+
+- Same-hour addition (2026-12-26): senior UI engineer account sweep, partial — 50 most recent fully read, 23 older caption-scanned only; most directly app-relevant account yet, lowest hype. Filed: feedback-only screen cut, optional-fields-later, home-is-today's-action, cut-half-copy, app-or-not five questions, dashboard and table craft, journey ranking, 16px form text, dead-end removal, wait narration, sixteen payment screens, sixteen login screens, notification three-step service, OWASP and AI-era security checklist, row virtualisation, perceived-speed set, per-section loading, testing pyramid, MVP ten rules, agent guardrails, research gold mines. Rejected: instant half-price paywall recovery, guarantee-and-scarcity pitch, comment-to-DM automation, XP gamification as default.
+
+- Same-hour addition (2026-12-26): single-reel intake on free developer tiers (free-for-dev catalogue), CEO asked specially for domains. Filed: free subdomains for testing only, never the premium face; own domain for the real name; read free-tier limits before depending on them.
+
+- Same-hour addition (2026-12-26): free-AI-tool listicle account sweep, 27 of 30 fully read, 3 caption-only; zero pricing, paywall, store, retention, or QA matter. Filed: show-finished-work-before-pitch, Raw/Style/Export reel pipeline, design-system plus anti-slop audit principle, free total-cost honesty, AI privacy pattern, offline-voice-first, risky-action guardrails. Rejected: scraping, mass outreach, auto-posting without human review, face/voice cloning, trading products, unverified model claims as facts, comment-keyword farming as a growth model.
+
+*End of version 1.4. Next version grows from reels and ideas filed in this chat, category by category.*
