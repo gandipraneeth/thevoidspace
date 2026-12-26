@@ -1,0 +1,379 @@
+# App Rule Book
+
+**Version:** 1.1 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
+**Purpose:** One rule book for every app we make: design, UI, price, marketing, trust, store launch, and quality.  
+**Goal:** The app must be good first. Premium look second. Premium price only after both are true.
+
+> Premium is not black and gold. Premium is not a high price. Premium means: clear in 5 seconds, fast, consistent, honest, and finished. No rough edges.
+
+---
+
+## 0. How this book works
+
+1. This chat is only for the App Rule Book.
+2. Every reel, link, screenshot, or idea sent here gets filed by category. Content and pointers only. No usernames.
+3. A reel pointer is not automatically a rule. First we judge: **Locked rule**, **Test it**, or **Reject it**.
+4. Duplicate pointers are merged. The book stays short and useful, not a dump.
+5. Every new rule needs four lines:
+   - **Rule:** what we will do
+   - **Why:** what problem it solves
+   - **Where:** which apps or screens it applies to
+   - **Check:** how we prove it is done
+6. Project Black Books stay separate. This book holds common rules. A project book holds that project's exact design, content, and decisions.
+7. If a rule makes the app slower, confusing, dishonest, or hard to maintain, the rule loses. We say so plainly.
+
+### Rule status
+
+- **LOCKED:** CEO approved. Follow it every time.
+- **TEST:** CTO proposal. Try it in one app or one screen first.
+- **REJECTED:** We looked at it. We will not use it. Reason stays written so we do not repeat the debate.
+
+---
+
+## 1. The premium test — first 5 seconds
+
+A stranger opens the app. In 5 seconds they must know:
+
+1. What is this app?
+2. What good thing will it do for me?
+3. What do I tap first?
+
+If any answer is unclear, the first screen fails. Fix the first screen before adding features.
+
+### Locked rules
+
+- One app, one main promise. Do not sell five promises on one screen.
+- First screen shows the real value, not a logo, not a menu of everything, not a sign-up wall.
+- One main action per screen. It must be the biggest, clearest thing to tap.
+- No placeholder text, no blank rows, no "coming soon" buttons, no dead buttons.
+- What we show in screenshots and previews must be exactly what the user gets.
+- Build locally, check on a real phone, then publish in a batch only after CEO go.
+
+### CTO warning
+
+More features do not make an app premium. More gold, more gradients, more animation, and more screens usually make it look cheaper. Restraint is the premium signal: fewer things, each one finished.
+
+---
+
+## 2. Product rules — good before beautiful
+
+1. **Outcome before features.** Sell the result the user wants, not the tool list. "Sleep in 10 minutes" beats "50 sounds, timer, mixer."
+2. **First value in under 60 seconds.** The user should feel one real result before we ask for account, money, or permission.
+3. **Free must be genuinely useful.** A free version that only teases creates refunds and bad reviews. Free gives a complete small result. Paid gives depth, speed, or full access.
+4. **One job done fully beats ten jobs done half.** Cut features that do not serve the main promise.
+5. **Every screen answers one question.** If a screen needs a paragraph to explain itself, redesign the screen.
+6. **No account for core use** unless the account is truly needed for sync, purchase restore across devices, or safety. Guest first. Sign-up last.
+7. **Plugin-only additions.** A new feature sits beside what works. It never redesigns or breaks the approved flow.
+8. **Say no on purpose.** Every feature added is design, testing, support, and store-review cost forever. "Nice to have" is not a reason.
+
+---
+
+## 3. UI design rules
+
+### 3.1 Color
+
+- **60 / 30 / 10 rule:** about 60% main background color, 30% secondary color or artwork, 10% accent. The 10% is what people remember.
+- Accent everywhere means accent nowhere. Use the loud color only for the main action, selected state, and rare highlights.
+- Pick the palette on purpose for this app. No default template colors. No rainbow. No random gradients.
+- Check contrast with real text on real backgrounds. Pretty but unreadable fails. Check WCAG contrast numbers, not only eyes.
+- Worked 60/30/10 examples to learn from, not copy blindly: Oat Milk #EEE5D4 / Forest Green #1D4A35 / Tomato Red #F2462E; Midnight Navy #0A1A38 / Powder Blue #ADC7E9 / Sunflower Yellow #FFC20D; Blush Pink #F3C3C8 / Charcoal Ink #2A2A2F / Fresh Mint #22E3A2; Storm Grey #566068 / Matte Black #1C1D20 / Safety Orange #FF5F00; Desert Sand #D8C3A0 / Olive Drab #5B5E3C / Signal Yellow #FFD21F; Polar White #FFFFFF / Glacier Blue #9CC6E0 / Racing Red #E4002B.
+- Dark mode and light mode are both designed, not auto-inverted, if the app offers both.
+
+### 3.2 Type
+
+- One font family per app. Two at most: one for headings, one for body.
+- Big, clear headings. Body text easy to read on a small phone in bright light.
+- Few text sizes. Same kind of text always looks the same size and weight everywhere.
+- Support large system text sizes without breaking the layout.
+- Short lines. Short words. No corporate English. Explain like to a kid: first screen, tap this, this happens.
+
+### 3.3 Space, shape, and consistency
+
+- Use one spacing system (steps of 4 or 8). Random gaps look cheap even when users cannot name why.
+- One corner-radius family. Cards, buttons, and sheets feel like relatives.
+- Same button style for the same job everywhere. Main button, secondary button, and danger button never swap meanings.
+- Icons: one icon style, one stroke weight, clear meaning. If an icon needs a label to be understood, add the label.
+- Touch targets at least about 44 points. Main actions live in thumb reach at the bottom where possible.
+- Align everything to a grid. One misaligned card breaks the premium feeling.
+
+### 3.4 Images and artwork
+
+- All artwork in one app shares one style, one light, one quality level. Mixed styles read as AI-clubbed and cheap.
+- Real artwork over empty gradients. The hero image decides fast; make it the best asset in the app.
+- No stretched, blurry, or cropped-wrong images on any phone size.
+- Faces and figures must look dignified and correct. Wrong hands, wrong text, or distorted faces kill trust instantly.
+
+### 3.5 Screens people forget
+
+Every app must design these, not leave them default:
+
+- Empty state: what is empty, why, and the one tap to fill it. Never a blank screen.
+- Loading state: skeleton of the real screen, not a lonely spinner, when loading takes more than a moment.
+- Error state: plain words, what happened, one tap to retry. No error codes for users.
+- Offline state: what still works, what needs internet, no fake success.
+- Success state: clear confirmation of what just happened.
+
+---
+
+## 4. UX and navigation rules
+
+1. **Thumb first.** Main actions at the bottom. Destructive actions away from easy accidental taps.
+2. **Navigation is visible.** Gestures can help, but a gesture is never the only way. Always show a button too.
+   - Pattern menu to test, never all at once: floating pill bottom bar, tab bar that shrinks on scroll, bottom bar that grows into a menu, swipe between tabs, animated tab icons, bottom thumb search, push-over drawer, hold tab for shortcuts, big title collapsing into the top bar, swipe back anywhere. Pick the few that fit the app. A generic boring tab bar reads as a template; ten patterns at once reads as a toy.
+3. **Back and Home behave the same everywhere.** The user is never trapped and never loses their place without warning.
+4. **Search never dead-ends.** No result means: check spelling, show close matches, show popular items, offer a clear next tap.
+5. **Headers help, not block.** A header that hides on scroll down and returns on scroll up beats a fixed header eating the screen, when content is long.
+6. **Forms ask little.** One question at a time when possible. Guest continue always visible. Total price and total steps shown upfront, never as a surprise at the end.
+7. **Sign-in done right:** no Sign In / Sign Up tabs, Apple and Google first where offered, one clear email button, privacy and terms at the bottom, "last used" badge when helpful. Controls in thumb reach.
+8. **Permissions at the moment of need.** Ask for notifications, photos, or location only when the user taps the feature that needs it, with one plain line why.
+9. **Delete and cancel are easy.** If leaving is hard, trust dies and reviews say so. Easy exit is a premium feature.
+10. **The app remembers.** Last position, saved items, progress, and settings survive closing the app.
+
+---
+
+## 5. Motion, haptics, and sound
+
+Motion is where cheap and premium split. Same screens, different motion, different price feeling.
+
+- **Never linear.** Ease-out: fast start, soft stop. Motion should feel like a real object settling.
+- **200–300 ms** for most transitions. Longer feels slow. Shorter feels jumpy.
+- **Stagger lists and cards** by a few milliseconds. Everything appearing at once feels flat and cheap.
+- **Tap feedback:** button scales to about 0.96 and springs back. The user must feel the tap registered.
+- **Sheets and menus open from the thing tapped**, so the eye follows where it came from.
+- **No cartoon bounce** in a premium app. Calm, soft, sure.
+- **Respect reduced-motion settings.** Less motion, same clarity.
+- Haptics: small, rare, meaningful — success, selection, warning. Buzzing on every tap feels cheap.
+- Sound: off by default unless sound is the product. Never surprise the user with audio.
+
+---
+
+## 6. Words and content rules
+
+1. Write the outcome, not the mechanism. "Your words stay on your phone" beats "local-first architecture."
+2. Short sentences. Simple words. One idea per line on key screens.
+3. Honest claims only. No invented numbers, no fake reviews, no medical or money promises we cannot prove.
+4. Every claim in the store listing must be true in the live app today, not planned for later.
+5. Error and empty messages tell the user what to do next, in friendly plain words.
+6. Button labels say what happens: "Start free trial," "Download for offline," not "Continue" when money follows.
+7. If we do not know what to write, we ask. We never ship a blank or placeholder.
+
+---
+
+## 7. Pricing and paywall rules
+
+### 7.1 Choosing the model
+
+- **One-time price** fits finished content or a finished tool: pay once, own it. Simple, trusted, no billing fear.
+- **Subscription** only when value keeps coming: new content, cloud cost, live service, ongoing updates the user can feel. Subscribing to static content feels like a trap and refunds follow.
+- **Lifetime option** beside a subscription helps premium users who hate subscriptions, priced so it does not kill the subscription.
+- **Free with paid upgrade** fits apps where the free result proves value fast.
+- Price follows value and depth, not our effort. Users pay for the result and the feeling, not our hours.
+- A premium price needs premium proof before the paywall: real result, real artwork, real depth shown. High price with thin proof reads as a scam.
+
+### 7.2 Paywall screen
+
+1. Show the result first, then the price. Blurred real preview beats a feature list.
+2. One clear recommended plan. Too many plans freeze the user.
+3. Total price upfront. Trial length, price after trial, and renewal date in plain words on the same screen.
+4. Trial timeline shown simply: today free, reminder before charge, charge date. Send the reminder. Surprise charges create refunds and one-star reviews.
+5. Restore purchases button visible. Cancel instructions easy to find.
+6. Close button visible and honest. No fake close buttons, no guilt text, no countdown pressure we invented.
+7. Localized pricing per country where the store allows it. One US price for the whole world leaves money and users behind.
+8. Test price like a feature: change one thing, watch conversion and refunds, keep the winner. Opinions do not set price. Evidence does.
+
+### 7.3 After payment
+
+- Never close the paywall silently. Show "You are Pro now," list what unlocked, and go straight to the feature the user tapped before the paywall.
+- Verify payment on the server side where a server exists. The phone alone saying "paid" is not proof. Hiding a button is design, not security: a browser-side paid switch can be flipped by the user. The payment provider webhook tells the server who paid, and the server checks every paid-content request. Test question for every paid feature: is this checked in the browser, or on the server?
+- Refund path and support contact easy to find. A fast, kind refund saves the review and sometimes the customer.
+
+### 7.4 Money hygiene
+
+- Apply for the Apple Small Business Program manually; 30% commission can become 15%.
+- Count real costs before pricing: store commission, server, AI or API cost per user, support time, refunds.
+- Watch refund rate and trial-to-paid rate, not only downloads. Downloads are vanity. Paid retention is truth.
+
+---
+
+## 8. Marketing and store-page rules
+
+### 8.1 Store page (ASO)
+
+1. **Icon first.** It must read clearly at tiny size, one idea, no small text. Test it small, beside competitor icons.
+2. **First three screenshots sell the app.** Benefit words big on top, real app screen below. Outcome first, feature second. Most users never swipe past three.
+3. Screenshots must match the live app exactly. Fake screenshots risk rejection and refunds.
+4. Title and subtitle: what it is plus the main benefit, in words users actually search. Honest keywords only.
+5. Preview video shows the real result in the first seconds. No logo intro wasting the opening.
+6. First two lines of the description carry the promise. The rest is proof: what is inside, who it is for, privacy in plain words.
+7. Ask for reviews only after a success moment inside the app. Never block the app behind a review ask.
+
+### 8.2 Outside the store
+
+- One promise, one link, one action per post or page. A post asking for three things gets zero.
+- Show the result in motion: short screen recording of the real moment of value beats any poster.
+- Content pillars: the problem, the result, the story behind it, proof from real users. Rotate. Never post the same copy twice.
+- Every post ends with one easy invitation: try it, comment, or share. Pick one.
+- Social proof must be real: real users, real words, real numbers we can prove.
+- Build the share moment into the app: a result worth sending to a friend, shared only by the user's own tap.
+- Landing page mirrors the store promise: same words, same hero, one download action.
+- Launch where the users already are. A small right audience beats a big wrong one.
+
+### 8.3 Positioning
+
+- Know the one line: who it is for, what result it gives, and what pain it removes. If we cannot say it in one line, marketing will wander.
+- Compare on outcome and feeling, never attack competitors by name in store assets.
+- Price is part of positioning. Premium price plus premium proof says quality. Premium price plus weak proof says avoid.
+
+---
+
+## 9. Retention rules — reasons to come back
+
+1. First session ends with a result saved, progress shown, or a clear reason to return.
+2. Notifications: personal, useful, rare. At most one a day, and only if it truly helps. Generic blasts get the app deleted.
+3. No guilt mechanics. Streaks and badges only where they fit the product and help the user, never to shame.
+4. Progress the user can see: saved items, history, completion, growth. People return to what they built.
+5. Updates users can feel. Release notes in plain benefit words, not "bug fixes and improvements" every time.
+6. Win-back with value, not pressure: show what is new since they left.
+
+---
+
+## 10. Trust, privacy, and security rules
+
+- Collect the least data possible. Data we do not collect cannot leak.
+- Say in plain words what stays on the phone and what leaves it. Privacy is a selling point when true.
+- Privacy policy exists even for zero-data apps, linked in the store and inside the app.
+- Account creation means account deletion inside the app, plus a web deletion path where the store requires it.
+- Store data-safety and privacy labels must match real collection, including third-party SDKs. Mismatch is a rejection and trust risk.
+- Secrets never live in the app or in public code. A leaked key gets rotated immediately, not later.
+- If user data is stored on a server: row-level security on, tested with a second user account trying to see the first user's data. Daily backups, tested restore.
+- Sandbox and test payments never touch live money. Test mode stays test mode.
+- Support contact is real and answered. Silence after payment is the fastest way to lose a premium name.
+
+---
+
+## 11. Store review rules
+
+### Apple App Store
+
+- Every button works. No placeholder, no "coming soon," no broken links.
+- Login in the app means demo credentials in review notes.
+- Digital goods sold through Apple in-app purchase only.
+- Every permission has a clear reason string in plain words.
+- AI-generated content is disclosed where required.
+- Screenshots equal the live app.
+- Social login offered means Sign in with Apple also offered.
+- Account creation means in-app account deletion.
+- Do not mention Android or competitor platforms in the iOS listing.
+- Read the guidelines while building, not after rejection.
+- EU listing can expose an individual seller address. Use a business address or company, or skip EU until ready.
+- Old versions stay on phones. Ship a polite please-update screen early, before we need it.
+- Featuring nomination form lives in App Store Connect. Use it when the app is truly ready.
+- Budget the Apple Developer fee: $99/year.
+- Website-in-app risk (Guideline 4.2, minimum functionality): a wrapped website can be rejected. Prove native value: real offline state that is not blank, native tab navigation, share sheet, notifications only if truly useful, and reviewer notes explaining the native features.
+- Nine classic rejection reasons, check all before sending: crash or placeholder screens, website shell, no privacy link, no account deletion, no demo login, digital sales bypassing in-app purchase, Google login without Sign in with Apple, screenshots not matching the live app, no support link.
+- Support link and privacy link both live and working before submission, not added after rejection.
+- Version gate from day one: please-update screen built early, because old versions stay on phones for a long time.
+
+### Google Play
+
+- Closed testing: 12 testers opted in for 14 continuous days before production access. Invite about 20 to survive dropouts.
+- Delete-account path in app plus web link.
+- Data Safety form matches real collection, SDKs included.
+- Privacy policy even with zero data, in store listing and in app.
+- Send testers the opt-in link, not only the store link.
+
+### Both stores
+
+- Rejection-proof before sending: audit listing, declarations, asset sizes, policy wording, and the console error list.
+- Phased rollout for risky updates. Watch crashes, then widen.
+
+---
+
+## 12. Performance and QA rules
+
+1. **Cold launch on a real phone first.** CEO checks on his own phone and is satisfied before friends or testers are invited.
+2. Test on a cheap, old phone and slow network, not only the best phone on fast Wi-Fi.
+3. Test every phone size we support: smallest, common, largest. No cut text, no overlap, no stretched art.
+4. Fast is a feature. Screens respond instantly; heavy work shows progress; nothing freezes without feedback.
+5. Crash reporting on from day one. A crash we cannot see is a crash we cannot fix.
+6. Accessibility check: large text, screen reader labels on main actions, contrast, reduced motion.
+7. Test the money path end to end: trial start, reminder, charge, restore, cancel, refund, delete account.
+8. Test the bad days: offline, server down, payment failed, empty account, first launch, update from old version.
+9. Verify on the exact link and build the user will open. Fixed in one place is not fixed everywhere.
+10. QA gate before publish: **PASS**, **CONDITIONAL PASS** with named risks, or **BLOCKED**. No silent shipping past a block.
+
+---
+
+## 13. Building and release rules
+
+- Plan clear before building. Small sample of the exact change shown before full build when design is unsure.
+- Show what will be delivered. Mockups are labeled mockups, with the difference said plainly.
+- Local first, publish in batches, CEO go before anything public.
+- Docs and Black Book update with every real change. Book follows app, never leads it.
+- Version content and data so updates never break saved user progress.
+- Backups of signing keys, store credentials, and source are load-bearing. Keep them safe and separate.
+- Measure the few numbers that matter: activation (first result reached), paywall conversion, trial-to-paid, refunds, retention, crashes. Ignore vanity counts.
+- Small fix, small process. Big launch, full gate. Process size matches risk.
+
+---
+
+## 14. Premium scorecard — CTO proposal to test
+
+Score every app before publish. Below 85, we fix before we ship.
+
+| Area | Points | What earns full marks |
+| --- | ---: | --- |
+| First 5 seconds | 15 | Promise, result, and first tap clear instantly |
+| Clarity of flow | 15 | One action per screen, no dead ends, guest first |
+| Design consistency | 15 | One palette, one type system, one artwork style, aligned grid |
+| Speed and reliability | 15 | Fast cold launch, no crashes, works offline where promised |
+| Trust and privacy | 10 | Least data, plain words, easy delete and cancel |
+| Pricing honesty | 10 | Total upfront, trial timeline, restore, post-purchase confirmation |
+| Store page and marketing | 10 | Icon reads small, first 3 screenshots sell, one-line positioning |
+| Retention | 10 | Saved progress, useful rare notifications, felt updates |
+| **Total** | **100** | **85+ to publish, 92+ to call premium** |
+
+---
+
+## 15. Categories for new pointers
+
+File every new reel or idea under one of these. Add a category only when nothing fits.
+
+1. First Screen and Onboarding
+2. UI Design and Color
+3. Typography and Layout
+4. Navigation
+5. Motion and Haptics
+6. Content and Copy
+7. Pricing and Paywall
+8. Marketing and ASO
+9. Retention and Notifications
+10. Trust, Privacy, and Security
+11. Apple App Store Review
+12. Google Play Launch
+13. Performance and QA
+14. Building and Release Process
+15. Money and Business
+
+---
+
+## 16. Open decisions for CEO
+
+These are CTO proposals in this draft. They become locked only after CEO approval:
+
+1. Premium scorecard: 85 to publish, 92 to call premium.
+2. Subscription only when value keeps coming; one-time price for finished content or tools.
+3. Free version must give one complete small result, never a pure tease.
+4. Notifications at most one a day, personal and useful only.
+5. This book sits above project Black Books for common rules; project books win on project-specific taste.
+
+---
+
+---
+
+## 17. Intake record
+
+- v1.0 (2026-12-26): first draft. Design, UI, pricing, marketing, trust, store, QA, premium scorecard.
+- v1.1 (2026-12-26): reel-pointers document received and read fully (17 pages). Pointers filed category-wise; most were already in v1.0 and were merged as duplicates. New matter added: navigation pattern menu, worked 60/30/10 palette examples with hex codes, paywall webhook/server-check test, Apple $99/year fee, Guideline 4.2 native-value proof, nine classic rejection reasons, support-link and day-one version-gate rules. No usernames kept.
+
+*End of version 1.1. Next version grows from reels and ideas filed in this chat, category by category.*
