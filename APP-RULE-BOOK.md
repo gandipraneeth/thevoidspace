@@ -1,6 +1,6 @@
 # App Rule Book
 
-**Version:** 1.4 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
+**Version:** 1.5 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
 **Purpose:** One rule book for every app we make: design, UI, price, marketing, trust, store launch, and quality.  
 **Goal:** The app must be good first. Premium look second. Premium price only after both are true.
 
@@ -468,6 +468,27 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 
 ---
 
+## 13A. Guest identity, references, and feedback — CEO/Architect call 2026-12-26
+
+### Guest-first identity (LOCKED direction)
+- **Rule:** No login wall at launch. A free opening period (JAYA: first 90 days free for everyone) runs guest-first while the login page is built; login appears after, never as a surprise.
+- **Rule:** At download/first open, generate a hidden internal install ID (random UUID). Guest progress, saved items, and suggestions live under it. No name, email, or device fingerprint is collected to create it.
+- **Rule:** When the user later signs up, the same ID and progress simply continue. There is no merge step and nothing is lost. A separate friendly account ID may be shown after sign-up; the internal ID stays hidden.
+- **Rule:** Delete the app = guest ID and guest progress gone. Reinstall = a different new ID and a fresh start. Never secretly restore guest progress — it feels like tracking and risks store-rule trouble. Only a logged-in account restores progress.
+- **Rule:** The internal database keeps each install as its own separate record (install ID, install date). Installs are never secretly linked as the same person; only login proves identity. Referral/campaign source is recorded only when the store actually provides it.
+- **Check:** Privacy policy and store data forms disclose the install ID; a reset/delete path exists for associated data; restart, sign-up, existing-account login, and conflict cases are tested without silently overwriting either side.
+
+### References and Suggestion Box (LOCKED direction)
+- **Rule:** Content apps carry a References tab (side menu): search/filter by person, claim, and evidence tag, with exact locator, edition, region/date/language, proof, and counter-evidence. Users can verify themselves; story screens stay clean, proof one tap away.
+- **Rule:** Evidence tags are few, clear, and never merged; each tag on a claim needs its own source. Nearby context is not proof of the exact claim.
+- **Rule:** In-app Suggestion Box, no email needed: correction/feedback with screen/claim auto-attached, recorded into our backend queue, contact optional, spam/rate limits, privacy note, thank-you with reference number.
+
+### Character art scale (LOCKED direction)
+- **Rule:** One fixed relative scale for all characters/figures. Reject the same-body costume-swap look: each person has a distinct silhouette (height, shoulders, chest, waist, age, posture, face, hair). Where research is silent on a trait, label it art interpretation.
+- **Rule:** Placard under the figure: name, group/kingdom, main skill, tool/weapon, one strength; tapping a skill opens its source proof. No power bars or invented rankings.
+
+---
+
 ## 14. Premium scorecard — CTO proposal to test
 
 Score every app before publish. Below 85, we fix before we ship.
@@ -541,4 +562,6 @@ These are CTO proposals in this draft. They become locked only after CEO approva
 
 - Same-hour addition (2026-12-26): free-AI-tool listicle account sweep, 27 of 30 fully read, 3 caption-only; zero pricing, paywall, store, retention, or QA matter. Filed: show-finished-work-before-pitch, Raw/Style/Export reel pipeline, design-system plus anti-slop audit principle, free total-cost honesty, AI privacy pattern, offline-voice-first, risky-action guardrails. Rejected: scraping, mass outreach, auto-posting without human review, face/voice cloning, trading products, unverified model claims as facts, comment-keyword farming as a growth model.
 
-*End of version 1.4. Next version grows from reels and ideas filed in this chat, category by category.*
+- v1.5 (2026-12-26): CEO/Architect/CTO joint-call decisions filed as locked direction — guest-first identity with hidden install ID, 90-day free no-login opening period, same-ID continuation at sign-up (no merge), delete/reinstall = new ID and fresh start, no secret linking or fingerprinting, References tab, in-app Suggestion Box, fixed character scale with distinct silhouettes and skill placards.
+
+*End of version 1.5. Next version grows from reels and ideas filed in this chat, category by category.*
