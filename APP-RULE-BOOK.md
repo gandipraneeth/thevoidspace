@@ -1,6 +1,6 @@
 # App Rule Book
 
-**Version:** 1.5 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
+**Version:** 1.6 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
 **Purpose:** One rule book for every app we make: design, UI, price, marketing, trust, store launch, and quality.  
 **Goal:** The app must be good first. Premium look second. Premium price only after both are true.
 
@@ -205,6 +205,8 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - **Named laws:** Fitts's law — big and close beats tiny and far. Hick's law — every extra choice slows the decision; cut the menu.
 - Animation craft: squash-and-stretch, anticipation wind-up, follow-through settle, arcs not straight lines, ease-in-out for on-screen moves. No bounce on everyday UI; a delete dialog should not jiggle. Save bounce for delight.
 - Expand the same element instead of swapping it, so the eye never loses it. Practical transitions to pick from, few per app: hold-to-confirm for safer deletes, OTP auto-advance, button morphs into progress, skeleton hands off to real content, origin-aware menus, checkmark draw, toast stack. A transition catalogue is a menu, never a checklist.
+- **Motion reference library:** 60fps.design (2,219 shots, 509 apps, 116 filters across Patterns, Elements, Gestures, Effects, Categories; free previews per filter, full access is a paid PRO tier — buy only if a project needs deep browsing) — a large, filterable gallery of real UI animations from best-in-class iOS apps (onboarding transitions, loading states, empty states, gestures, pickers, rings, dials). Use it before designing any signature motion or transition: study timing and craft, then design our own. Reference, never copy; another app's signature motion pasted into ours is template work with better taste.
+- **Free reference stack first:** 60fps free previews for motion; Pttrns for mobile patterns; Vibecode Design Library and Pixlpin for open screens and flows; Dribbble, Behance, and Figma Community for craft (concepts, not shipped proof); the App Store and Google Play themselves for always-current real apps. Paid libraries (Mobbin, Refero, Page Flows, 60fps PRO) only when a project needs deep search — free first is the rule, same as domains.
 - **One signature motion per app:** One memorable motion tied to the product story — bottles roll and each flavour names itself, a bento fills slot by slot. Motion demonstrates the product, never decorates. One signature, everything else calm.
 
 ---
@@ -564,4 +566,6 @@ These are CTO proposals in this draft. They become locked only after CEO approva
 
 - v1.5 (2026-12-26): CEO/Architect/CTO joint-call decisions filed as locked direction — guest-first identity with hidden install ID, 90-day free no-login opening period, same-ID continuation at sign-up (no merge), delete/reinstall = new ID and fresh start, no secret linking or fingerprinting, References tab, in-app Suggestion Box, fixed character scale with distinct silhouettes and skill placards.
 
-*End of version 1.5. Next version grows from reels and ideas filed in this chat, category by category.*
+- v1.6 (2026-12-26): website intake, 60fps.design checked live — filterable gallery of 2,000+ real iOS UI animations, 116 filters, weekly updates. Filed as the motion reference library: study before designing signature motion, reference never copy.
+
+*End of version 1.6. Next version grows from reels and ideas filed in this chat, category by category.*
