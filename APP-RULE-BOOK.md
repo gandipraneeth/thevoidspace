@@ -9,6 +9,7 @@
 ---
 
 ## 0. How this book works
+- **This book is our constitution (CEO, 2026-12-26):** the backbone and law book for every app we build from now — Void, Mahabharata, JAYA, and every future app. Apps are checked against it, built from it, and judged by it. Project Black Books are state laws under it: they win on project taste, never against the constitution's common rules. Amendments come through intake, CTO judgement, CEO decision, and Architect review — never by silent drift in one app.
 
 1. This chat is only for the App Rule Book.
 2. Every reel, link, screenshot, or idea sent here gets filed by category. Content and pointers only. No usernames.
