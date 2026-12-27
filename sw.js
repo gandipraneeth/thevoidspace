@@ -7,7 +7,7 @@
    always reach installed copies. */
 'use strict';
 
-var CACHE_VERSION = 'voidspace-4be331cbf66a';
+var CACHE_VERSION = 'voidspace-b933bff5a32e';
 
 var APP_SHELL = [
   './index.html',
@@ -15,6 +15,8 @@ var APP_SHELL = [
   './styles.css',
   './core.js',
   './app.js',
+  './lines.css',
+  './lines.js',
   './manifest.webmanifest',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',

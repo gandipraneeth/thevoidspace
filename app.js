@@ -37,6 +37,7 @@
   const BREATHE_PAUSE_MS = 2800; // legacy hold constant; Ready gate now controls breathing
   const REVEAL_FINALE_MS = 6500; // growing line held 6-7s, both modes
   let readyMode = null; // true=Manifest, false=Release, null=no gate
+  let currentLinePick = null; // reveal-lines plugin pick {line, style}
   let readyGeneration = 0;
   const closingLine = document.getElementById('closingLine');
   const status = document.getElementById('status');
@@ -1387,6 +1388,7 @@
     return starWriteBuilt;
   }
   function stopStarWriting() {
+    if (window.VoidLines) window.VoidLines.stop();
     stopReleaseScatter();
     if (starWriteRaf) cancelAnimationFrame(starWriteRaf);
     starWriteRaf = 0;
@@ -1620,7 +1622,8 @@
     }
     if (breathePause) breathePause.hidden = true;
     readyMode = null;
-    const line = manifest ? 'Universe heard you' : 'Let it go';
+    const pick = currentLinePick || { line: manifest ? 'Universe heard you' : 'Let it go', style: manifest ? 'M1' : 'R4' };
+    const line = pick.line;
     stopStarWriting();
     if (revealFinale && revealFinaleLine) {
       revealFinaleLine.textContent = line;
@@ -1629,10 +1632,9 @@
       void revealFinale.offsetWidth; // restart the grow/darken animation
       revealFinale.classList.add('playing');
     }
-    // Manifest: starlight writes the line. Reduced motion keeps
-    // the plain fade-in line (no travelling pen, no sparkles).
-    if (manifest && !reducedMotion) startStarWriting(sequenceGeneration);
-    if (!manifest && !reducedMotion) startReleaseScatter(sequenceGeneration);
+    // Reveal-lines plugin: rotating line + style (M1/M4/M5,
+    // R1/R2/R4). Reduced motion keeps the plain readable line.
+    window.VoidLines.applyFinale(revealFinale, revealFinaleLine, pick, reducedMotion);
     document.body.classList.add('reveal-finale');
     announce(line + '.');
     tone(523, 1.1, 0.22, 0);
@@ -1671,8 +1673,10 @@
 
   function beginReleaseBreathing() {
     breathWrap.hidden = false;
+    currentLinePick = window.VoidLines.next('release');
     if (releaseReveal) {
       releaseReveal.hidden = false;
+      window.VoidLines.applyBreathing(releaseReveal, releaseRevealWords, currentLinePick);
       releaseRevealWords.forEach(function (w) { w.style.opacity = '0'; });
     }
     // Focus: space, stars and black hole blur away (still visible);
@@ -1735,7 +1739,7 @@
       });
       if (reveal.revealedCount > announcedWords) {
         announcedWords = reveal.revealedCount;
-        if (announcedWords === 3) announce('Let it go.');
+        if (announcedWords === 3) announce((currentLinePick ? currentLinePick.line : 'Let it go') + '.');
       }
       if (elapsed < total) requestAnimationFrame(step);
       else startRevealFinale(false);
@@ -2636,8 +2640,10 @@
   function beginManifestBreathing() {
     breathWrap.hidden = false;
     if (releaseReveal) releaseReveal.hidden = true;
+    currentLinePick = window.VoidLines.next('manifest');
     if (manifestReveal) {
       manifestReveal.hidden = false;
+      window.VoidLines.applyBreathing(manifestReveal, revealWords, currentLinePick);
       revealWords.forEach(function (w) { w.style.opacity = '0'; });
     }
     // Blur snapshot/start carry over from the pause, so the
@@ -2695,7 +2701,7 @@
       });
       if (reveal.revealedCount > announcedWords) {
         announcedWords = reveal.revealedCount;
-        if (announcedWords === 3) announce('Universe heard you.');
+        if (announcedWords === 3) announce((currentLinePick ? currentLinePick.line : 'Universe heard you') + '.');
       }
       if (elapsed < total) requestAnimationFrame(step);
       else startRevealFinale(true);
@@ -2719,7 +2725,7 @@
     breathLungs.style.removeProperty('--lung-line');
     breathLungs.style.removeProperty('--lung-tree-glow');
     stageText.style.visibility = '';
-    closingLine.textContent = 'Universe heard you.';
+    closingLine.textContent = (currentLinePick ? currentLinePick.line : 'Universe heard you') + '.';
     manifestPromptIndex = core.nextIndex(
       manifestPromptIndex, core.MANIFEST_PROMPTS.length);
     promptText.textContent = core.manifestPromptAt(manifestPromptIndex);
