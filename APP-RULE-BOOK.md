@@ -1,6 +1,6 @@
 # App Rule Book
 
-**Version:** 1.6 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
+**Version:** 2.3 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
 **Purpose:** One rule book for every app we make: design, UI, price, marketing, trust, store launch, and quality.  
 **Goal:** The app must be good first. Premium look second. Premium price only after both are true.
 
@@ -66,6 +66,8 @@ More features do not make an app premium. More gold, more gradients, more animat
 - Structure menu (test): Calibration (goal, why) → Plan creation → Commitment → Testimonial → Paywall. Goal commitment screen — goal, target date, hold-to-commit fill — is a test, not a trap.
 - Metric ladder as the app grows: judge onboarding by completion, then download-to-paid, then revenue per user, then activation and day-one retention. Slide count is not quality: 20–40 slide sunk-cost onboarding fights our 5-second clarity rule and stays **rejected for premium** unless CEO decides otherwise.
 - **Rejected deception, permanently:** fake plan-loading (labor illusion), blurred insights as curiosity bait, sunk-cost pressure. Same family as fake countdowns.
+- **Aha stacking (intake 2026-12-26):** three value beats in order — show how it solves their problem, personalise with their own real inputs, then preview the dream result. Paywall and review prompt sit after a real aha inside the app, never inside onboarding slides. **Review gating is rejected permanently:** sending low stars to a private form and high stars to the store is rating manipulation, whatever it does to the average. Ask everyone the same honest way, after real value.
+- **Mom test + quickstart:** watch a non-technical person use it silently; where they tap everywhere and then stall is the design bug. An app that starts empty needs one-tap starter content or a guided first item, or activation dies at a blank screen.
 
 - Feedback-only screens make forms feel endless: cut them, use toasts. Interactive tour is an anti-pattern; needing one means earlier design failed. Busy screens cause tours; cut options and tours become unnecessary.
 - Optional fields later: every optional onboarding field forces a decide-or-skip choice. Short onboarding first, home summary with progress for optional bits after.
@@ -107,6 +109,7 @@ Run before any screen is called done:
 - Check contrast with real text on real backgrounds. Pretty but unreadable fails. Check WCAG contrast numbers, not only eyes.
 - Worked 60/30/10 examples to learn from, not copy blindly: Oat Milk #EEE5D4 / Forest Green #1D4A35 / Tomato Red #F2462E; Midnight Navy #0A1A38 / Powder Blue #ADC7E9 / Sunflower Yellow #FFC20D; Blush Pink #F3C3C8 / Charcoal Ink #2A2A2F / Fresh Mint #22E3A2; Storm Grey #566068 / Matte Black #1C1D20 / Safety Orange #FF5F00; Desert Sand #D8C3A0 / Olive Drab #5B5E3C / Signal Yellow #FFD21F; Polar White #FFFFFF / Glacier Blue #9CC6E0 / Racing Red #E4002B.
 - Dark mode and light mode are both designed, not auto-inverted, if the app offers both.
+- **Two quiet, one loud:** two calm colours get a palette close; one deliberate accent finishes it and carries identity. That is 60/30/10 with the 10 doing the remembering. A third loud colour is noise, not richness.
 
 ### 3.2 Type
 
@@ -178,6 +181,8 @@ Every app must design these, not leave them default:
 6. **Forms ask little.** One question at a time when possible. Guest continue always visible. Total price and total steps shown upfront, never as a surprise at the end.
 7. **Sign-in done right:** no Sign In / Sign Up tabs, Apple and Google first where offered, one clear email button, privacy and terms at the bottom, "last used" badge when helpful. Controls in thumb reach.
 8. **Permissions at the moment of need.** Ask for notifications, photos, or location only when the user taps the feature that needs it, with one plain line why.
+   - Better: need no permission at all. Use the native photo picker (iOS 14+, Android 13+) instead of asking for photo-library access.
+   - Sign-in screens carry our own name and domain, never a provider's raw domain. A login page that says another company's address reads unfinished and unsafe.
 9. **Delete and cancel are easy.** If leaving is hard, trust dies and reviews say so. Easy exit is a premium feature.
 10. **The app remembers.** Last position, saved items, progress, and settings survive closing the app. Preserve scroll position on back; recently viewed is one tap away (test).
 11. **Main button always in the same spot.** Thumb memory builds fast; moving the main action breaks it.
@@ -206,6 +211,7 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - Animation craft: squash-and-stretch, anticipation wind-up, follow-through settle, arcs not straight lines, ease-in-out for on-screen moves. No bounce on everyday UI; a delete dialog should not jiggle. Save bounce for delight.
 - Expand the same element instead of swapping it, so the eye never loses it. Practical transitions to pick from, few per app: hold-to-confirm for safer deletes, OTP auto-advance, button morphs into progress, skeleton hands off to real content, origin-aware menus, checkmark draw, toast stack. A transition catalogue is a menu, never a checklist.
 - **Motion reference library:** 60fps.design (2,219 shots, 509 apps, 116 filters across Patterns, Elements, Gestures, Effects, Categories; free previews per filter, full access is a paid PRO tier — buy only if a project needs deep browsing) — a large, filterable gallery of real UI animations from best-in-class iOS apps (onboarding transitions, loading states, empty states, gestures, pickers, rings, dials). Use it before designing any signature motion or transition: study timing and craft, then design our own. Reference, never copy; another app's signature motion pasted into ours is template work with better taste.
+- **Adopted tools (CEO authorized 2026-12-26, verify-first proof on GitHub before adoption):** Diagram Design concept (MIT) adopted as our own custom skill — deletion-first diagrams, brand tokens before drawing, one self-contained HTML+SVG file, no scripts; third-party package itself not installed after it failed an execution-risk check, principles distilled in our words. Awesome Harness Engineering (CC0) adopted as read-only reference: ratchet principle (every agent failure becomes a permanent check), plan artifacts as state, deterministic verification before human review, typed short handoffs, permissions as structure not prose. Cybersecurity skills library (Apache-2.0, NOT by the company its name suggests — borrowed name warning) cherry-picked into a launch checklist only: guest identity, input/spam abuse, payments, privacy/data, API rate limits, secrets/supply chain; whole library never installed. Guardrails for all adopted tools: licence checked, maintenance checked, no credentials handed over, no unknown code run, duplicates of what we already have are skipped.
 - **Free reference stack first:** 60fps free previews for motion; Pttrns for mobile patterns; Vibecode Design Library and Pixlpin for open screens and flows; Dribbble, Behance, and Figma Community for craft (concepts, not shipped proof); the App Store and Google Play themselves for always-current real apps. Paid libraries (Mobbin, Refero, Page Flows, 60fps PRO) only when a project needs deep search — free first is the rule, same as domains.
 - **One signature motion per app:** One memorable motion tied to the product story — bottles roll and each flavour names itself, a bento fills slot by slot. Motion demonstrates the product, never decorates. One signature, everything else calm.
 
@@ -235,6 +241,7 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - **Free with paid upgrade** fits apps where the free result proves value fast.
 - Price follows value and depth, not our effort. Users pay for the result and the feeling, not our hours.
 - A premium price needs premium proof before the paywall: real result, real artwork, real depth shown. High price with thin proof reads as a scam.
+- **Too cheap also lies (test):** a very low subscription price can signal low quality and attract users who never value it. Price higher than instinct, then prove it with the result shown before the paywall. Evidence from refunds and conversion decides, not fear.
 
 ### 7.2 Paywall screen
 
@@ -274,12 +281,14 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - Never close the paywall silently. Show "You are Pro now," list what unlocked, and go straight to the feature the user tapped before the paywall.
 - Verify payment on the server side where a server exists. The phone alone saying "paid" is not proof. Hiding a button is design, not security: a browser-side paid switch can be flipped by the user. The payment provider webhook tells the server who paid, and the server checks every paid-content request. Test question for every paid feature: is this checked in the browser, or on the server?
 - Refund path and support contact easy to find. A fast, kind refund saves the review and sometimes the customer.
+- **Watch billing failures, not only conversion:** trials can die from card/billing errors while the paywall looks fine. Monitor trial-to-paid failure reasons, use store billing retry and grace periods, alert on spikes. A no-trial variant is a fair test when billing loss eats the trial's benefit.
 
 ### 7.4 Money hygiene
 
 - Apply for the Apple Small Business Program manually; 30% commission can become 15%.
 - Count real costs before pricing: store commission, server, AI or API cost per user, support time, refunds.
 - Watch refund rate and trial-to-paid rate, not only downloads. Downloads are vanity. Paid retention is truth.
+- **Tool and subscription audit before renewal:** list every paid tool, its job, renewal date, and free alternative. Swap only when quality, limits, and commercial rights pass — a free plan is not commercial rights, and a $0 tier that forbids commercial use or caps output is not a swap. Slide prices in reels are claims, not evidence.
 
 ---
 
@@ -294,6 +303,7 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 5. Preview video shows the real result in the first seconds. No logo intro wasting the opening.
 6. First two lines of the description carry the promise. The rest is proof: what is inside, who it is for, privacy in plain words.
 7. Ask for reviews only after a success moment inside the app. Never block the app behind a review ask.
+8. **ASO keyword audit, method not vibes:** title carries the words users actually search, subtitle adds more with no repeats, keyword field (100 characters) takes the rest. Find terms from store autocomplete and search-popularity data, check current rank for the top terms, and pick winnable ones — real volume, beatable competition. A pretty name nobody searches wastes the most valuable characters in the listing. Re-audit after launch; rankings move.
 
 ### 8.2 Outside the store
 
@@ -306,7 +316,7 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - Landing page mirrors the store promise: same words, same hero, one download action.
 - Launch where the users already are. A small right audience beats a big wrong one.
 - **A/B rounds demo (test):** Generic version vs designed version, blurred first then sharp, with an action question per round: "Which one would you book?" Strong before/after format — but the opponent must be honest. Rigged strawmen are hype, not evidence.
-- **Comment-a-keyword CTA (test):** "Comment one word to get the tool," one action, one word, link delivered by message. Use only when the delivered thing is genuinely useful, never as fake scarcity or pure engagement farming.
+- **Comment-a-keyword CTA (rejected as a growth model; narrow test only):** gating a link behind a comment is engagement bait when the link could sit in the caption, bio, or on the slide itself — never do that. Only fair test: something genuinely personalised that cannot be posted publicly, public link still reachable without a comment toll.
 - **One save-worthy frame per post:** Design one frame worth saving or screenshotting and sending to a friend.
 - **Closing choice question (test):** End demos with a genuine either/or question. Cheap comment driver; keep it real, not bait.
 - **Free-browse funnel:** Free tier lets users browse the full library; the value gate sits elsewhere. Matches our rule: free must be genuinely useful.
@@ -337,6 +347,13 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - Review that shows disagreement explicitly before the next step (test); persona theatre around it is not the point.
 - Review reciprocity (test with caution): ship the begged-for feature, say "you asked, we built it," then ask after value. Bait buttons that secretly open the review prompt are rejected.
 - **Rejected:** anti-thumbnail clickbait that starts an argument the content must finish. It fights premium trust.
+- **Intent before polish:** views and downloads do not pay. Low-intent traffic will not convert however good the onboarding is, and optimising onboarding on the wrong audience wastes months. Judge every channel by paid conversion and profit, and set the kill rule before spending: review date, maximum spend, minimum paid result. Cut what is not working fast; doubling down only follows evidence.
+- **Message match (test):** the ad's exact promise, the landing/funnel wording, and the onboarding promise say the same thing in the same words. A web funnel can test onboarding variants faster than store releases, inside store rules — it never becomes a way to steer digital-goods payment around store in-app purchase.
+- **Creator/UGC economics (test):** niche fit matters, but communication speed and format discipline matter more. Cap view bonuses before a viral-but-non-converting video wrecks the budget; creators are data points, we own format and scripts; rotate creative every few weeks because the same ad decays. Study competitor ad formats, never copy them bar-for-bar.
+- **Lifecycle email (test):** a short honest sequence after sign-up (for example day 0, 1, 3, 7, 14) only with consent, one-tap unsubscribe, each mail giving value or help — never pressure. No email programme for an app with no account; in-app guidance instead.
+- **Bundle distribution (test):** a place inside an existing large platform's bundle or partner offer can beat ads for reach. Eligibility, trial end date, and price after trial stated plainly upfront, or it becomes a dark pattern.
+- **Support agent with disclosure (test):** automated replies for common questions, qualification, and booking are fine when the user knows it is automated and a human handoff is always visible. Growth comment/DM automation stays rejected; disclosed customer support is different.
+- **Social-link QA:** test the exact store link from inside social apps' in-app browsers, where store links can silently fail. One device-detecting landing link that routes iOS/Android correctly beats separate raw links, and its clicks are counted.
 
 ### 8.3 Positioning
 
@@ -373,6 +390,9 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - If user data is stored on a server: row-level security on, tested with a second user account trying to see the first user's data. Daily backups, tested restore.
 - Sandbox and test payments never touch live money. Test mode stays test mode.
 - Support contact is real and answered. Silence after payment is the fastest way to lose a premium name.
+- **Pre-launch money and security floor:** support email and password resets from our own domain (free forwarding is fine, provider domain is not), terms page beside privacy policy, database backups with tested restore, row-level security proven with a second account, no secrets in the frontend, **spend caps on every API key and rate limits on AI calls** so one bug or abuser cannot create a surprise bill.
+- **Free-tier cliff:** free plans end suddenly at scale and get expensive fast. Know every limit, set usage alerts before the cliff, check startup credits we honestly qualify for, and know cost per user before growth arrives.
+- Feedback ladder: in-app feedback beats a bare support email; session replay only with clear consent, masked inputs, and a privacy line that says so. Auto-generated fixes from replay/analytics tools stay proposals — a human reviews before anything ships.
 - **OWASP Top 10 as pre-launch checklist:** broken access control, misconfiguration, supply chain including AI-hallucinated package names, crypto failures, injection, insecure design and paywall bypass, auth failures, integrity and fake payments, logging failures, exception detail leaks. AI-era additions: slopsquatting, prompt injection, exposed API keys in generated code, excessive agent permissions.
 - **Sixteen login screens, all designed:** sign up, email code, code expired, log in, wrong credentials, forgot, set new password, logged out, too many tries, log out, log out everywhere, change email or password, edit profile, delete account, account deleted. Ready-made auth, never build our own; native sign-in over web redirect, one less losing screen.
 - **AI privacy pattern:** no account, no email, no training on user content, identifiers stripped before any provider, history stays on device. Voice and dictation on-device first; voice never leaves the machine by default.
@@ -404,6 +424,7 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - Website-in-app risk (Guideline 4.2, minimum functionality): a wrapped website can be rejected. Prove native value: real offline state that is not blank, native tab navigation, share sheet, notifications only if truly useful, and reviewer notes explaining the native features.
 - Nine classic rejection reasons, check all before sending: crash or placeholder screens, website shell, no privacy link, no account deletion, no demo login, digital sales bypassing in-app purchase, Google login without Sign in with Apple, screenshots not matching the live app, no support link.
 - Support link and privacy link both live and working before submission, not added after rejection.
+- Disclose third-party AI providers and what data goes to them, in the app and listing, before review asks. Mark paid/Pro features clearly in the description. Sanity-check plan prices against each other — a monthly price displayed above the annual price is a rejection and a trust break.
 - Version gate from day one: please-update screen built early, because old versions stay on phones for a long time.
 
 ### Google Play
@@ -413,6 +434,7 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - Data Safety form matches real collection, SDKs included.
 - Privacy policy even with zero data, in store listing and in app.
 - Send testers the opt-in link, not only the store link.
+- Plan buffer after closed testing: production access needs its own application form and can take days. Check Play Console crash and ANR rates before widening rollout; Android device sizes vary more, so dynamic layout, never hard-coded pixels.
 
 ### Both stores
 
@@ -439,6 +461,10 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 14. **Perceived speed:** tiny image preview with text, real image fades over; cache last screen for instant open, refresh behind; optimistic actions queued offline; upload media while the form is still being filled. Per-section loading: own skeleton, fixed space, per-section error and retry while the rest works; optimistic save with rollback and message.
 15. Testing pyramid: many unit, fewer integration, few end-to-end journeys. Tests from the beginning, not after launch.
 16. Reliability parable: retries and health checks can stampede a recovering system. Retry with backoff and jitter; monitoring must never kill capacity.
+17. **Never block the user on background work:** uploads and analysis run behind the scenes with honest progress; a 10-second frozen screen teaches users to leave.
+18. **Join the numbers before deciding:** events, user activity, and payments live in different tools; joined, they show which action actually predicts paying (the activation event). One tool's funnel alone can lie by omission.
+19. **Fake data for QA and screenshots (test):** generated names, emails, and addresses in tests, demos, and store screenshots. Never real user data in any of them.
+20. **Experiment discipline:** one change at a time, feature-flag split, enough users before judging — five conversions from ninety people is noise, not a breakthrough. Weekly review cadence beats daily tinkering. Vendor statistics about other apps' revenue are claims, not our evidence.
 10. QA gate before publish: **PASS**, **CONDITIONAL PASS** with named risks, or **BLOCKED**. No silent shipping past a block.
 11. First-impression QA: squint/blur test and flash test on first screen, icon, and store screenshots before publish. If blur kills it, redesign it.
 
@@ -466,6 +492,16 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - Launch-stack cost menu (test, prices move): analytics, crash reporting, email, payments, paywall tooling, and alerts each have a free or near-free tier; know the stack cost before building, not after.
 - **Niche checklist:** boring but growing, fixes the 1-star reviews of incumbents, built for one person, people already pay, no giants, daily problem, ongoing need, easy to film. More features is not growth (already above).
 - Pay-for-success pricing is worth testing for AI features: failed generations free, charge only for results. Conversion bought by constant promos brings bargain hunters, not loyal customers. More features is not growth; it cannibalises the hero and makes operations harder.
+- **Intake means use it (CEO correction 2026-12-26):** reels, accounts, websites and documents sent in are work orders, not filing. Every intake ends with what will be applied and where, proactively, before being asked — or rejected with reason. Never shelve silently.
+- **PRD before build:** one-page Product Requirements Document for every feature or small app — problem, who, success measure, first screen to tap to result, features in, out of scope, design rules, price, risks, acceptance criteria. Template: PRD-TEMPLATE.md beside this book. Black Book is the big PRD; no PRD, no build.
+- **Definition of done, written before code:** problem, success measure, features, out-of-scope, and acceptance criteria in a short PRD; design exploration and tech plan validated before building; done means built to criteria, tested on a real run, and checked across screen sizes. Saved UI rules live in the project so every build follows them.
+- **Theme tokens before screens:** colours, type, and themed components (text, button, card) are set up first, even roughly. Retrofitting a theme across finished screens is rewrites and wasted spend.
+- **Exact UI terminology:** name components properly in specs and agent instructions — bottom sheet, skeleton loader, toast, snackbar, alert dialog. Describing shapes gets guesses; naming gets the exact thing.
+- **Over-the-air updates (test):** use them for bug fixes where store rules allow, never to change the app's purpose or dodge review. Money and store-console changes always get human confirmation; computer-use agents do not submit prices or listings unsupervised.
+- **Design.md file in the repo (test):** one written design-system file — colours, spacing, type, components — that AI tools read before generating UI. Concrete form of the art-direction spec and theme-tokens-first rules; the file lives with the code so every build follows it.
+- **AI code review as second pair of eyes (test):** automated review before ship catches what the builder missed; a human still owns the merge. Feed coding agents current documentation, not memory — stale API guesses are wasted builds. Verify any such tool before adopting.
+- **Public APIs for prototypes (test):** free public API catalogues unblock prototypes with no backend. Check key requirements, rate limits, and terms; never make a core feature depend on a free third-party API with no fallback.
+- **Animation libraries, named options (test):** Lottie, Motion, anime.js, PixiJS are mature picks for signature motion and 2D graphics, licence-checked per project. AI animation repos are verify-first experiments, never pipeline dependencies sight unseen.
 - **Rejected hype, permanently:** "One prompt" framing when the prompt is a long curated spec; agency-price claims with no client, conversion, or QA evidence; rigged A/B comparisons; "add the name and send" delivery with no testing, accessibility, rights, or support step. We keep the spec lesson and reject the framing.
 
 ---
@@ -490,6 +526,131 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - **Rule:** Placard under the figure: name, group/kingdom, main skill, tool/weapon, one strength; tapping a skill opens its source proof. No power bars or invented rankings.
 
 ---
+
+## 13B. Full-read backfill additions — batch 1 (2026-12-26 evening)
+
+CEO rule: read everything sent, fully — in a 100-page book only 20–30 pages are ours, and we read the whole book to find them. Caption-scan coverage is ended; earlier partial sweeps are being backfilled reel by reel. Batch 1: e-commerce/UX account older 114, consumer-growth account older 15, free-tool account older 37, consumer-builder account older chunk 1 of 5 (100). Duplicates merged; only genuinely new matter below. Locked still needs CEO approval, so strong items are marked locked candidate.
+
+### QA, performance, trust
+- **State survives resize, split-view, and unfold (Test, locked candidate):** test money and core flows at half-viewport, near-square and wide ratios, and mid-flow resize/fold/unfold; cart, form input, scroll, and progress must survive.
+- **Image format by job, with size proof (Test, locked candidate):** WebP general, AVIF for large hero images with fallback, SVG only for logos/icons/simple illustration, never photos; record before/after size at same visual quality.
+- **Checkout friction specifics (Test, locked candidate):** promised discount applies automatically, never sell what is unavailable, no irrelevant asks (tips, unrelated upsells) at the payment moment, address autocomplete wherever an address form exists.
+- **QR codes generated locally and scan-tested (Test, locked candidate):** never send a password or private data to a third-party QR-generator URL; publish only locally generated QR, physically scan-tested on a real phone; AI QR art never trusted unscanned.
+- **No ad spend before tracking is proven (Test, locked candidate):** analytics, conversion events, and attribution proven with one real test install/conversion landing in the ad platform before budget; otherwise spend is unjudgeable.
+- **Cloud-device end-to-end video replay (Test):** see UX bugs error logs miss; verify tool, licence, and data handling first.
+- **Choose AI models by measured latency on our own messy inputs (Test):** not newest version or cheapest per call; a slower cheaper model can lose the user.
+
+### Design, copy, paywall
+- **Variant picker shows the real thing (Test):** visually different options get real preview thumbnails, not abstract colour dots or names alone.
+- **Selected extras inside the main action (Test):** selections plus main Buy/Continue must include the extras, or say plainly before the tap that they are separate; silent drop is a broken promise.
+- **Main CTA must advance, never loop (Test):** primary button goes to the next decision or result, not a repeat of content already on screen.
+- **Descriptive alt text (Test):** every meaningful landing/store/support image described plainly; decorative marked decorative; no keyword stuffing.
+- **Opt-in copy names the exact thing (Test):** specific benefit and rough frequency, never generic "news and offers."
+- **Post-purchase aha first screen (Test):** first screen after purchase/trial start shows the hero feature working on the user's own goal, not a home menu or settings tour.
+- **User-chosen trial reminder timing (Test):** user picks reminder time before charge, exact charge date shown, reminder actually sent at the chosen time.
+- **Quarterly middle plan (Test):** when annual intimidates and weekly feels predatory, quarterly is a fair test — total upfront, judged on refunds and trial-to-paid.
+- **Discovery sheet + activation checklist (Test):** after first value, one short dismissible checklist surfaces the second feature.
+- **No naked AI scores (Test):** any score sits beside its breakdown and source count; a single unexplained number is not shown.
+
+### Marketing and store
+- **Answer-first landing intro (Test):** two plain sentences — what this is, who it helps — then hero proof, real FAQ, one true proof line.
+- **One curated page per real intent (Test):** genuinely helpful page for one person-and-occasion question; thin doorway/keyword pages rejected.
+- **Earned links only, relevance first (Test):** legitimate niche listings, resource pages, journalist-quote platforms, real digital PR; paid links stay rejected.
+- **Search-console AI-discovery checklist (Test, verify-first):** AI inclusion setting on, preferred-source deeplink only with genuinely helpful content, social profiles connected where supported for real query terms; ranking hype rejected.
+- **Triadic contrast for promo thumbnails only (Test):** colours ~120 degrees apart for thumbnail contrast with a contrast check; never an in-app palette rule.
+- **Competitor landing-structure audit (Test):** heading structure, meta, canonical, links, image format/alt — structure lessons only, never copied claims.
+- **Pre-launch legal/trust checklist, web (Test):** accessibility, terms, privacy, consent where tracking exists, asset copyright, contact info, pricing/refund disclosure, no fake reviews; a prompt, not legal advice.
+- **Claim local profiles only if truly local (Test):** no local presence, no listings theatre.
+- **Landing launch checklist (Test):** one CTA above fold, sticky mobile CTA, FAQ, stated support response time, designed confirmation page, robots.txt, meta, share image, alt text, privacy, analytics.
+- **Post-purchase useful extra + real vote (Test):** one useful extra and an honest build-next vote that actually influences the roadmap, over discount pressure.
+- **Specific-cohort nostalgia angle, dignity limit (Test):** only where the memory and problem are truly ours to claim; health claims need proof or stay out.
+- **Mockup/reference libraries licence-checked (Test):** real app screens preferred; named sites verify-first.
+- **Mine unfiltered objections (Test):** answer real hesitation reasons from forums/reviews plainly in FAQ/landing; no astroturfing, ever.
+- **Reply to all store reviews (Test):** short, human, specific; weekly sweep, none unanswered over a week.
+- **Post match audit (Test):** caption promise = cover/first frame = first seconds = delivered link, same words, checked before publishing.
+- **Store price-test calendar differs by store (Test, verify in consoles):** plan pricing tests around approval lag; never promise a same-day Apple price test.
+- **Review-prompt scarcity and delay (Test, verify current store docs):** spend the native prompt once after a real aha, never in onboarding; wait days before judging rating change. Review forcing and harvesting stay rejected permanently.
+- **Name the funnel job before buying creators (Test):** awareness and install-driving content are different purchases; buy neither before the funnel converts.
+- **Search ads as paid keyword research (Test):** small capped test bought for converting-term data, not cheap installs.
+- **Ad objective ladder and geo discipline (Test):** install optimisation until enough signal, then trial/conversion; broad targeting, geography by purchasing power and language, separate ads per creative — inside kill rule and spend cap.
+
+### Backfill batch 2 — consumer-builder account completed (older 387)
+- **Waitlist decays in weeks; it is not demand (Test):** never delay launch for a waitlist count or report waitlist size as users; keep it warm with real value or ship while intent is alive.
+- **Confirmation page is a high-intent moment (Test):** one short optional question set after signup/purchase/feedback; label the sample honestly — respondents are the keenest segment, not the market.
+- **A vote informs, it never promises (Test):** votes rank demand, roadmap decides; close the loop publicly — shipped, planned, or not building and why.
+- **Consent before using other people's photos (Test, locked candidate):** uploading someone else's photo to an AI provider, demoing on strangers, or posting it in promotion needs clear consent first, delete on request; default test set is our own photos and fake data.
+- **Cost per accepted AI result (Test):** try cheap-model-plus-post-processing and native on-device pipelines on our own messy inputs before paying for the premium model; judge cost per result users keep, not per call.
+- **Egress/render-loop guard before beta (Test, locked candidate):** cap repeated network fetches per screen, usage/egress alerts before any external tester, check provider dashboard after first real-device run; spend caps extend to database/storage egress.
+- **Design source of truth to the coding agent (Test):** components/tokens from the actual design file beat screenshots; only files we own or are authorised to use, human reviews output.
+- **Instrument duplicate entry points, delete the loser (Test):** same action in two places gets source-tagged events before beta; keep winner, remove or demote loser.
+- **Autosave and crash recovery (Test):** user-created work autosaves as they edit and restores after crash/kill/restart with a plain "draft restored" note; check by killing the app mid-edit on a real phone.
+- **Self-refreshing daily checklist, no streak guilt (Test):** only where a daily routine is the product; clean reset, missed day shows no shame, no streak loss, no XP.
+- **Builder cadence (Test, process only):** Monday named goals, Sunday score the week; night-before top intentions. Operating rhythm, not an app feature.
+
+## 13C. Recovered golden points — full re-read diff (2026-12-26 evening)
+
+CEO order: re-read everything sent today fully and report the difference. Audit of all eight account sweeps plus single items found points that were in raw inventories but missing, weakened, or only in the intake record — the PRD failure pattern. Recovered here; full audit in reread-diff-2026-12-26.md beside this book. Locked still needs CEO approval; strong items are locked candidates.
+
+### Restored — recorded as merged, never written
+- **Second-app stack, cheaper on purpose (Test):** every paid service earns its place again on app two; free/cheap tier first. Watch the hidden costs the reel named: database egress fees, auth setup you must build yourself (password reset), email priced per contact, store commission and review delay. Consolidate analytics + error tracking into one tool where it truly covers both. Rejected as blind rules: migrating a working stack only to save small money, and web checkout replacing store in-app purchase for digital goods inside iOS/Android apps — web checkout is right for web sales, store purchase inside the app, never steer around store rules. Web-first is a Test: faster updates and control, but loses store discovery, trust, and push.
+- **"What it does / what it replaces" framing (Test):** two honest lines per feature or tool — value, then what it displaces. Real screenshot above, never floating 3D, never invent a competitor claim; if it replaces nothing, name the step/wait/cost it removes or drop the frame.
+- **Browser-driving agents for QA (Test, guardrails locked):** repeatable store/listing/link checks with human review of every result; never credentials, never bypass access controls, never submit prices/listings/payments unsupervised.
+- **Verify before adopting any listed repo (locked candidate):** listicles are leads, never proof — licence, last commit, maintenance, security checked on the source itself; one tool at a time on real need, never a whole carousel at once.
+
+### Onboarding and product
+- **Onboarding psychology, honest half (Test):** easiest questions first so real progress builds fast; "almost done" only when true; customise one thing before entering so it feels theirs; mirror their answers back as visuals; preselect the genuinely recommended default. Dishonest half stays rejected: fake loading, blurred insights, sunk-cost pressure.
+- **Say why each question is asked**, one plain line on the same screen. A question we cannot justify to the user does not get asked.
+- **Niche copy menu (Test):** health sells a plan with a date; productivity sells one true sourced number; photo/AI sells magic fast proven on their own input; education teaches the first lesson before any paywall.
+- **Pivot to the core desire (Test):** when growth stalls, check if we sell a feature while users came for one core desire; re-aim promise, first screen, paywall before adding features.
+- **Screenshot reference before generation (locked candidate):** no AI-built screen without a reference image of the intended look beside the spec; name the style direction first, several named styles are slop-adjacent themselves.
+- **Identity lock for generated artwork (Test):** specs carry named locks (identity, pose only, studio quality, clean background, upscale) so the same person/product survives every image; preset library lives in the Black Book.
+
+### Design and motion craft
+- **Named-transition menu (Test, pick few):** filter reflow, spotlight border, dark-mode wipe, number odometer, text decode (delight only), toggle squash, magnetic button. Ask for motion by name in specs or accept default motion on purpose.
+- **Sticky action bar:** on long screens the main action stays pinned in thumb reach.
+- **Live preview:** wherever the user chooses or edits, show the real result updating; never submit-to-see.
+- **Forgiving search:** typos and near-matches still find results; zero results is our failure.
+- **Highlight differences only** when comparing versions/plans/before-after; identical parts stay quiet.
+- **Exploded view / drag before-after (Test):** labelled layers that snap back whole; draggable divider the user proves with their own thumb.
+- **Redesign detail (Test):** hero top third, fewer boxes, filler cut, units small beside numbers, details carry data. Redesign brief: facts stay identical, only design changes.
+- **Exaggerate one scale:** one element honestly huge beats five slightly bigger.
+- Avatar choices fit the app world before initials; plus/minus pairs for wide ranges become scroll wheel or direct entry; progress in theme language, never streak shame (all Test).
+
+### Pricing, money, trust
+- **Guest checkout (locked candidate):** never force account creation before payment; email for receipt first, account offered after, password optional.
+- **Recognisable charge:** billing descriptor, receipt, and in-app plan name say the same name; an unidentifiable charge becomes a dispute.
+- **Trust proof at the payment moment:** one real testimonial line beside the pay button; never invented badges.
+- **Deletion proof:** delete means deleted — test account, content, backups actually go; say what remains and for how long.
+- **Price direction is an open test, both claims on record:** cheap-yearly-wins vs too-cheap-signals-low-quality; neither is evidence, judge on conversion and refunds. Free users cost real money; count it in price and free limits.
+- **Downloads are not profit (locked candidate):** judge every app, including the second, on paid retention minus real costs.
+- **Check the third feature before paying (Test):** over-the-air fixes, experiments, replay, export, limits — real cost/saving hides there.
+- **Session mechanics (locked candidate):** signed tokens, password never in token, OAuth one-time code swap. Unlock only on signed webhook verified server-to-server; success-page arrival proves nothing.
+- **Bring-your-own-key / local model (Test):** honest cost architecture where AI cost threatens price, privacy wording updated to match.
+- **Scan before opening (locked candidate):** unknown external files/links scanned or isolated before touching machines with store/signing access.
+
+### Store and launch
+- **User content means moderation (locked candidate):** filtering, report, block, contact path ship before review and before real users; a suggestion box counts.
+- **Apple listing mechanics, verified in console at submission:** name character limit, 1024px icon, current screenshot sizes, App Privacy / Age Rating / Export Compliance / EU Trader forms, TestFlight limits; verification takes days, Mac/Xcode or cloud build planned; website footer carries Privacy, Terms, Support, Delete Account together.
+- **Google Play base plans checked before launch:** base plan, offers, grace period, regional prices match paywall words exactly.
+- **Nielsen ten, pre-ship pass (locked candidate):** status visible, real-world words, undo/freedom, consistency, error prevention, recognition over recall, shortcuts added never replacing visible path, minimalism, plain error recovery, help findable but unneeded. Failing two or more means redesign, not patch.
+- **Package menu checked before building (Test):** validation, query/cache, forms, crash alerts, analytics, subscriptions, internationalisation, icons, toasts, dead-code finder. Missing i18n beside localized pricing is a launch gap.
+- Four loader types chosen on purpose: skeleton, masked areas, button spinner, progress bar; photos get blurred preview, not skeleton boxes.
+
+### Marketing and positioning
+- **Own the name and the work (locked candidate):** domain, handles, store name, trademark as one launch step, and ownership written down — code, artwork, content, masters, accounts; contractor agreements state who owns what and exit rights.
+- **Canonical home (locked candidate):** our own site is the home profiles point to; profiles are rented, site and story are owned.
+- **Repetition and placement (Test):** every real milestone gets a story, a date, a place where right people already are; manufactured news stays rejected.
+- **Machine-readable facts (Test):** structured catalog page — what, who, price, platforms, privacy — so search and AI assistants recommend accurately; AI-search audit quarterly, striking-distance pages fixed first.
+- **Perceived value / one-axis reinvention (Test):** presentation is part of product, priced honestly; familiar category made calmer/more beautiful on one axis beats inventing a category nobody searches.
+- **Bundle builder (Test):** users build their own pack, saving beside full price, thresholds localised.
+- **Creator brief checklist (Test):** visual hook first seconds, outcome not features, viral feature never hidden, must not look like an ad; judge downloads/revenue, never views. Ads vs creators is one budget decision under the same kill rule; persisting owned assets over rented reach.
+- **Distribution is harder than building.** Budget effort accordingly.
+- **Sell setup and outcome, not code (Test):** free tools become paid services when people pay for installation, customisation, result; people already paying is the signal, income never guaranteed.
+- **Four-role outreach (Test):** hunter, auditor, writer, closer — human reads and sends every message personally; automated volume rejected.
+
+### Rejected, reasons now in body
+- Clone a competitor app or copy ads bar-for-bar; disguised Continue-to-review-prompt button; public XP/social challenges for calm premium; scraping leads/reviews/ads; auto-posting and growth automation; face/voice cloning without consent framework; free-LLM aggregation as production stack; piracy-adjacent downloaders; buying/selling unused subscriptions; trading/spyware repos as product ideas; cheap-hosting-on-price guidance; paparazzi/insider/celebrity-access tactics; model and revenue claims as evidence — test on our own inputs.
+
 
 ## 14. Premium scorecard — CTO proposal to test
 
@@ -568,4 +729,14 @@ These are CTO proposals in this draft. They become locked only after CEO approva
 
 - v1.6 (2026-12-26): website intake, 60fps.design checked live — filterable gallery of 2,000+ real iOS UI animations, 116 filters, weekly updates. Filed as the motion reference library: study before designing signature motion, reference never copy.
 
-*End of version 1.6. Next version grows from reels and ideas filed in this chat, category by category.*
+- v1.7 (2026-12-26 evening): single-reel intake, first-app vs second-app cheaper stack. Filed as test with store-billing correction: Stripe fits web sales, never replaces store in-app purchase for digital goods. No usernames kept.
+
+- v1.8 (2026-12-26 evening): consumer-app builder account sweep — 50 most recent reels fully read, 487 older caption-scanned only, heavy repetition and self-reported money numbers treated as cautionary evidence, not facts. Filed: intent-before-polish and channel kill rule, ASO keyword audit method, aha stacking, mom test and quickstart, pre-launch spend caps and AI rate limits, billing-failure monitoring, free-tier cliff alerts, native photo picker, branded auth domain, background-work rule, joined analytics, experiment discipline, theme tokens first, exact UI terminology, social-link QA. Rejected: review gating as rating manipulation, copying competitor ads, scraping, auto-posting, dopamine gamification for calm premium, unverified statistics as facts. No usernames kept.
+
+- v1.9 (2026-12-26 evening): free-tool listicle account sweep — 87 posts returned, 50 most recent fully read (transcripts on 17), 37 older caption-scanned only; same swap/repo lists reposted reshuffled, comment-keyword gate on nearly every post, slide prices unverified. Filed: tool/subscription audit before renewal with commercial-rights check, Design.md file format, AI code review second pair, current-docs feed for agents, public-API prototype rule with fallback, named animation library options, bundle distribution, disclosed support agent, fake data for QA. Rejected: comment-keyword farming, reshuffled reposts, free-forever and unlock-premium claims, piracy-adjacent downloaders, subscription resale, free-API aggregation as stack. No usernames kept.
+
+- v2.1 (2026-12-26 evening): full-read backfill batch 1 under CEO read-everything rule — e-commerce/UX older 114 (113 usable, 1 no-text), consumer-growth older 15/15, free-tool older 37 (33 usable, 4 no-text), consumer-builder older chunk 1 100/100. New matter in section 13B; bulk was duplicates, counted in backfill result files. Rejected reaffirmed: review forcing/harvesting, credential sharing, piracy downloaders, caption-video bait mismatch, paid links, astroturfing, unverified stats. No usernames kept.
+
+- v2.2 (2026-12-26 evening): backfill batch 2 — consumer-builder account completed, older 387/387 read-attempted (chunks 2-5; oldest 187 are pre-app recovery/diary content, zero new app pointers in chunk 5). Final coverage that account: 537/537 attempted. New matter in section 13B batch 2. Remaining backfill: fame account 704, senior-UI account 23, free-AI-tool account 3 — post-list fetch rate-limited (429), paced retry pending. No usernames kept.
+
+*End of version 2.2 (intake record above; earlier version lines kept as history). Next version grows from reels and ideas filed in this chat, category by category.*
