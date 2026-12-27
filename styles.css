@@ -4,7 +4,7 @@
   --bg: #000000;
   --ink: #f5f5f5;
   --muted: #a3a3a3;
-  --faint: #737373;
+  --faint: #7d7d7d; /* one grey step lighter: 4.43:1 -> ~5.0:1 on black (AA) */
   --line: #262626;
   --line-strong: #404040;
 }
@@ -680,14 +680,14 @@ body.entering-mode .hint,
 body.entering-mode .mode-row,
 body.entering-mode .stats,
 body.entering-mode .release-message {
-  animation: voidEnter 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: voidEnter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 body.entering-mode h1 { animation-delay: 0.05s; }
-body.entering-mode #worryForm { animation-delay: 0.12s; }
-body.entering-mode .hint { animation-delay: 0.2s; }
-body.entering-mode .mode-row { animation-delay: 0.26s; }
+body.entering-mode #worryForm { animation-delay: 0.04s; }
+body.entering-mode .hint { animation-delay: 0.1s; }
+body.entering-mode .mode-row { animation-delay: 0.14s; }
 body.entering-mode .stats,
-body.entering-mode .release-message { animation-delay: 0.32s; }
+body.entering-mode .release-message { animation-delay: 0.18s; }
 
 /* Breathe pause (both modes): after the sequence, a held line
    over the blurred void before the lungs appear. */
@@ -865,4 +865,33 @@ body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none
 }
 @media (prefers-reduced-motion: reduce) {
   .finale-sky-star { animation: none; opacity: 0.95; }
+}
+
+/* Rule Book fix batch (local sample, 2026-12-26): header one row
+   on phones, finale layout locked. Design/colors unchanged. */
+html { scrollbar-gutter: stable; }
+.eyebrow { white-space: nowrap; }
+.mode-row {
+  display: flex; align-items: center; justify-content: center;
+  flex-wrap: nowrap; white-space: nowrap;
+}
+.mode-link { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+@media (max-width: 520px) {
+  .eyebrow { letter-spacing: 0.24em; }
+  .site-header { flex-wrap: nowrap; gap: 8px; }
+  .brand { font-size: 0.7rem; letter-spacing: 0.1em; gap: 8px; white-space: nowrap; }
+  .brand-mark { width: 16px; height: 16px; }
+  .header-actions { flex-wrap: nowrap; gap: 6px; }
+  .ghost-btn { font-size: 0.82rem; padding: 10px; gap: 6px; white-space: nowrap; }
+  /* Install becomes icon-only on phones so brand + Install +
+     Sound fit one balanced row; label stays for screen readers. */
+  #installBtn { width: 44px; padding-left: 0; padding-right: 0; }
+  #installBtn span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0, 0, 0, 0); white-space: nowrap;
+  }
+}
+@media (max-width: 360px) {
+  .eyebrow { letter-spacing: 0.18em; }
+  .brand { font-size: 0.66rem; letter-spacing: 0.08em; }
 }

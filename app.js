@@ -1978,8 +1978,11 @@
       inputLabel.textContent = 'Type a wish to send to the universe';
       input.placeholder = 'Type your wish, just for you…';
       releaseBtn.textContent = 'Send it';
-      inputHint.innerHTML = 'Press <kbd>Enter</kbd> and watch your wish rise '
-        + 'into the stars. It is never sent anywhere.';
+      inputHint.innerHTML = finePointer
+        ? 'Press <kbd>Enter</kbd> and watch your wish rise '
+          + 'into the stars. It is never sent anywhere.'
+        : 'Tap <strong>Send it</strong> and watch your wish rise '
+          + 'into the stars. It is never sent anywhere.';
       renderManifestStats();
       announce('Manifest mode. Type a wish to send to the universe.');
     } else {
@@ -1988,8 +1991,11 @@
       inputLabel.textContent = 'Type a worry to release';
       input.placeholder = 'Type it here, just for you…';
       releaseBtn.textContent = 'Release it';
-      inputHint.innerHTML = 'Press <kbd>Enter</kbd> and watch the black hole '
-        + 'take it. It is never sent anywhere.';
+      inputHint.innerHTML = finePointer
+        ? 'Press <kbd>Enter</kbd> and watch the black hole '
+          + 'take it. It is never sent anywhere.'
+        : 'Tap <strong>Release it</strong> and watch the black hole '
+          + 'take it. It is never sent anywhere.';
       statLabel.textContent = 'worries released';
       renderStats();
       announce('Release mode. Type a worry to let go.');
@@ -2011,6 +2017,7 @@
   const choiceBack = document.getElementById('choiceBack');
 
   let choiceTransitioning = false;
+  let choiceEntered = false;
   let choiceTimers = [];
   let choiceAnimations = [];
   function choiceLater(fn, ms) {
@@ -2024,7 +2031,8 @@
     choiceAnimations = [];
     choiceTransitioning = false;
     document.body.classList.remove('choice-leaving', 'entering-mode');
-    document.body.classList.add('choosing');
+    if (!choiceEntered) document.body.classList.add('choosing');
+    choiceEntered = false;
     if (chooseRelease) chooseRelease.classList.remove('choice-selected');
     if (chooseManifest) chooseManifest.classList.remove('choice-selected');
     if (choiceFrame) choiceFrame.hidden = true;
@@ -2053,6 +2061,7 @@
     // line (aligned on the disc, not drifting upward) and
     // merges into it; then the typing frame appears.
     choiceTransitioning = true;
+    choiceEntered = false;
     choiceTimers = [];
     choiceAnimations = [];
     const selected = manifest ? chooseManifest : chooseRelease;
@@ -2115,20 +2124,28 @@
     choiceLater(function () {
       choiceBlurFadeStart = performance.now();
     }, 450);
+    // Typing frame becomes usable early (~220ms, Rule Book
+    // <400ms response); the frame-grow / word-merge overlay
+    // keeps playing above it until 1350ms, feel unchanged.
     choiceLater(function () {
-      document.body.classList.remove('choosing', 'choice-leaving');
+      choiceEntered = true;
+      document.body.classList.remove('choosing');
+      document.body.classList.add('entering-mode');
+      setMode(manifest);
+    }, 220);
+    choiceLater(function () {
+      document.body.classList.remove('choice-leaving');
       if (selected) selected.classList.remove('choice-selected');
       if (choiceFrame) choiceFrame.hidden = true;
       if (choiceWord) choiceWord.hidden = true;
       choiceAnimations = [];
-      document.body.classList.add('entering-mode');
-      setMode(manifest);
-      choiceLater(function () {
-        document.body.classList.remove('entering-mode');
-        choiceTransitioning = false;
-        choiceTimers = [];
-      }, 700);
     }, 1350);
+    choiceLater(function () {
+      document.body.classList.remove('entering-mode');
+      choiceTransitioning = false;
+      choiceEntered = false;
+      choiceTimers = [];
+    }, 1500);
   }
 
   function backToChoices() {
