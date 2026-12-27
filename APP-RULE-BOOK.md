@@ -1,6 +1,6 @@
 # App Rule Book
 
-**Version:** 2.3 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
+**Version:** 2.4 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
 **Purpose:** One rule book for every app we make: design, UI, price, marketing, trust, store launch, and quality.  
 **Goal:** The app must be good first. Premium look second. Premium price only after both are true.
 
@@ -467,6 +467,9 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 19. **Fake data for QA and screenshots (test):** generated names, emails, and addresses in tests, demos, and store screenshots. Never real user data in any of them.
 20. **Experiment discipline:** one change at a time, feature-flag split, enough users before judging — five conversions from ninety people is noise, not a breakthrough. Weekly review cadence beats daily tinkering. Vendor statistics about other apps' revenue are claims, not our evidence.
 10. QA gate before publish: **PASS**, **CONDITIONAL PASS** with named risks, or **BLOCKED**. No silent shipping past a block.
+21. **Persona QA matrix (Test, intake 2026-12-27):** testers combine device size + language + text size + direction in one persona — small phone, largest text, long language, right-to-left — because that is how real users arrive and where layout breaks first. Sizes and large text tested separately miss the combination.
+22. **Parallel agent testers (Test):** AI agents exploring the native app like new users on many simulators/emulators at once, each filing a bug report with numbered screenshots; modes include reproduce-one-bug-on-every-phone and compare-two-versions. Extends browser-agent QA to native. Trial on a public-repo app first with run cost measured; runners are free only on public repos and model cost is per phone, so estimate full cost before adopting. Verify the tool (licence, maintenance, scope limits) before it enters the stack.
+23. **Agent findings never gate release (Locked guardrail):** agent runs are non-deterministic and a finding can be wrong — findings are leads for human review, kept non-blocking, never a replacement for deterministic tests on money path, login, or data integrity, and never a substitute for CEO phone check. Every agent run carries cost cap, turn cap, screenshot cap, time cap, and host blocklist set before it starts; fake accounts and data only, never real credentials or production.
 11. First-impression QA: squint/blur test and flash test on first screen, icon, and store screenshots before publish. If blur kills it, redesign it.
 
 ---
