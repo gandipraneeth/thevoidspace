@@ -1,6 +1,6 @@
 # App Rule Book
 
-**Version:** 2.5 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
+**Version:** 2.6 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
 **Purpose:** One rule book for every app we make: design, UI, price, marketing, trust, store launch, and quality.  
 **Goal:** The app must be good first. Premium look second. Premium price only after both are true.
 
@@ -403,6 +403,9 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - **Risky-action guardrails:** safe mode by default, rule-breaking actions blocked, nothing irreversible until the user explicitly confirms. Clip or reuse only what we have permission to use.
 - **Undo over confirm** for low-risk actions, with a short undo window. Confirm dialogs are for truly destructive actions.
 - **Form cluster:** mark optional fields; format hints before the error; inline validation when leaving a field, not a wall of red at submit; smart defaults prefilled; autocomplete where it helps; password rules shown upfront, paste allowed, show-password toggle.
+- **Claim before you promote (intake 2026-12-28):** name, domain, handles, and trademark check are claimed before public promotion, not after downloads arrive — a copycat story in intake lost all three after publishing. Fear of copying is not a marketing strategy; claim the assets first, then promote loudly.
+- **Core logic lives on the server (Locked):** the app's main brain, secrets, and entitlement truth stay server-side; the shipped app holds presentation and cache, never the crown jewels. Obfuscation slows a copier, server isolation starves them.
+- **Release-build hardening (Test, paid apps):** code obfuscation and symbol stripping on release builds, mapping files kept private for crash reports; signature lock / runtime protection only where cloning risk is real and honest users, accessibility tools, and store review are tested against it. Anti-LLM decoy traps in shipped code are rejected — honeypots confuse maintenance and store review and create false confidence; nothing makes copying impossible, only slower and less profitable.
 - **Contrast every state:** hover, disabled, placeholder, text over images — not only normal text. Visible keyboard focus. Selected states obvious with checkmark and border, never colour alone. Destructive actions separated from save and continue.
 
 ---
