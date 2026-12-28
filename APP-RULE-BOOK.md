@@ -1,6 +1,6 @@
 # App Rule Book
 
-**Version:** 2.4 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
+**Version:** 2.5 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
 **Purpose:** One rule book for every app we make: design, UI, price, marketing, trust, store launch, and quality.  
 **Goal:** The app must be good first. Premium look second. Premium price only after both are true.
 
@@ -281,6 +281,9 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 
 - Never close the paywall silently. Show "You are Pro now," list what unlocked, and go straight to the feature the user tapped before the paywall.
 - Verify payment on the server side where a server exists. The phone alone saying "paid" is not proof. Hiding a button is design, not security: a browser-side paid switch can be flipped by the user. The payment provider webhook tells the server who paid, and the server checks every paid-content request. Test question for every paid feature: is this checked in the browser, or on the server?
+- **Fast on the screen, truth on the server (Locked, intake 2026-12-28):** entitlement — who paid, trial active, cancelled, refunded — is decided server/store-side, never by a flag on the phone. Screen may update optimistically; access truth never does.
+- **Paywall bypass pre-launch test list:** try all twelve before charging money — flip paid flag in browser, close paywall via inspect element, call paid API directly, replay old receipt, refund then check access removed, cancel then check access ends at period end, expired promo code rejected, phone clock set back does not extend trial, reinstall does not mint a new paid trial, plus-alias email does not reset trial where account exists. Shared login and other-country price: accept within store rules — no family-punishing crackdowns, no region policing beyond what stores enforce. Free apps skip this list; fear is not architecture.
+- **Guest period is not a paid trial (reconciled with 13A):** delete/reinstall = fresh guest start stays true for the free opening period, no fingerprinting, no secret linking. A paid trial is different: anchored to store account/server entitlement, so reinstall restores the same trial state instead of minting a new one. Honest users never punished for reinstalling; trial abuse closed by entitlement truth, not tracking.
 - Refund path and support contact easy to find. A fast, kind refund saves the review and sometimes the customer.
 - **Watch billing failures, not only conversion:** trials can die from card/billing errors while the paywall looks fine. Monitor trial-to-paid failure reasons, use store billing retry and grace periods, alert on spikes. A no-trial variant is a fair test when billing loss eats the trial's benefit.
 
@@ -460,6 +463,7 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 12. Crash and support-email alerts land in chat the same day. One dashboard merging support, feedback, and feature requests. Watch real usage and cut unused features.
 13. **Row virtualisation:** rendering, not data, makes lists slow. Visible rows plus buffer, reuse offscreen, stable IDs, preserve scroll height, test with 10,000 items.
 14. **Perceived speed:** tiny image preview with text, real image fades over; cache last screen for instant open, refresh behind; optimistic actions queued offline; upload media while the form is still being filled. Per-section loading: own skeleton, fixed space, per-section error and retry while the rest works; optimistic save with rollback and message.
+24. **Backend speed checklist (intake 2026-12-28):** hunt N+1 queries — one page, one database trip, not a hundred; index columns searched and sorted by; cache rare-change data (settings, menus, reference lists) with expiry; lazy-load images below the fold, hero image first. Applies where a server/database exists; static/free apps take only lazy images + cache. Measure before and after — speed work without numbers is guessing.
 15. Testing pyramid: many unit, fewer integration, few end-to-end journeys. Tests from the beginning, not after launch.
 16. Reliability parable: retries and health checks can stampede a recovering system. Retry with backoff and jitter; monitoring must never kill capacity.
 17. **Never block the user on background work:** uploads and analysis run behind the scenes with honest progress; a 10-second frozen screen teaches users to leave.
