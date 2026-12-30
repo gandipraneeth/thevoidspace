@@ -1,6 +1,6 @@
 # App Rule Book
 
-**Version:** 2.6 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
+**Version:** 2.7 — Draft. CEO decision 2026-12-26: keep as draft, grow it from reels and documents sent in this chat. Not locked yet.  
 **Purpose:** One rule book for every app we make: design, UI, price, marketing, trust, store launch, and quality.  
 **Goal:** The app must be good first. Premium look second. Premium price only after both are true.
 
@@ -407,6 +407,42 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 - **Core logic lives on the server (Locked):** the app's main brain, secrets, and entitlement truth stay server-side; the shipped app holds presentation and cache, never the crown jewels. Obfuscation slows a copier, server isolation starves them.
 - **Release-build hardening (Test, paid apps):** code obfuscation and symbol stripping on release builds, mapping files kept private for crash reports; signature lock / runtime protection only where cloning risk is real and honest users, accessibility tools, and store review are tested against it. Anti-LLM decoy traps in shipped code are rejected — honeypots confuse maintenance and store review and create false confidence; nothing makes copying impossible, only slower and less profitable.
 - **Contrast every state:** hover, disabled, placeholder, text over images — not only normal text. Visible keyboard focus. Selected states obvious with checkmark and border, never colour alone. Destructive actions separated from save and continue.
+- **Every-app security gate (CEO, 2026-12-30):** the security, legal, and
+  break-test checklists apply to every Venniverse app and surface — iOS,
+  Android, website, backend — existing and future, not one app only.
+  Before every production release, each item is marked PASS, FAIL, or
+  N/A *with evidence* (what was checked, where, result). N/A without
+  evidence is a FAIL. CEO sign-off closes the gate; no sign-off, no release.
+- **Kids and consent:** anonymous by default; no tracking or ads SDKs;
+  COPPA review before any app a child could use; explicit consent before
+  SMS, email, or biometrics are ever used; fonts and assets self-hosted,
+  no third-party CDN or tracker requests from our pages.
+- **Spending kill switch:** every paid or free-tier service has a cap,
+  a usage alert, and a named kill switch that stops spend without
+  breaking honest users' saved data. Caps alone are not enough.
+- **Never trust the client:** payment, premium/entitlement, login, role,
+  price, and partition/ownership checks are all server-side. No secrets
+  in the app bundle. No direct database access from the client.
+- **Isolation:** changing an ID in a request must never reach another
+  user, app, or platform record. Server checks ownership/partition on
+  every query, deny by default. Tested by trying it, not by reading code.
+- **Abuse limits:** rate limits on every user-input surface; trust only
+  the platform's real client IP (spoofed IP headers must not bypass
+  limits); DDoS/WAF protections on where the platform offers them.
+- **Tokens and passcodes:** crypto-random only, never Math.random or
+  time-based guesses; hashed storage; constant-time compare; single-use
+  codes rejected on replay; expiry enforced server-side; attempt limits.
+- **Input safety:** schema validation on every input; safe JSON parsing
+  (prototype pollution); regex reviewed for ReDoS; Unicode normalised
+  before checks; XXE/template injection checked where XML/templates exist.
+- **Cache safety:** private ticket/account responses are never cached;
+  public pages tested for cache poisoning.
+- **Auth surfaces, only if present:** if an app adds JWT, OAuth, SAML,
+  GraphQL, or WebSocket, that surface's attack checklist (alg confusion,
+  redirect, introspection/field auth, socket origin/auth) becomes
+  mandatory before launch. Absent = N/A with evidence, never skipped silently.
+- **Support/chatbot words:** CEO approves the exact substantive text.
+  No invented policy, prices, or promises in replies.
 
 ---
 
@@ -477,6 +513,20 @@ Motion is where cheap and premium split. Same screens, different motion, differe
 21. **Persona QA matrix (Test, intake 2026-12-27):** testers combine device size + language + text size + direction in one persona — small phone, largest text, long language, right-to-left — because that is how real users arrive and where layout breaks first. Sizes and large text tested separately miss the combination.
 22. **Parallel agent testers (Test):** AI agents exploring the native app like new users on many simulators/emulators at once, each filing a bug report with numbered screenshots; modes include reproduce-one-bug-on-every-phone and compare-two-versions. Extends browser-agent QA to native. Trial on a public-repo app first with run cost measured; runners are free only on public repos and model cost is per phone, so estimate full cost before adopting. Verify the tool (licence, maintenance, scope limits) before it enters the stack.
 23. **Agent findings never gate release (Locked guardrail):** agent runs are non-deterministic and a finding can be wrong — findings are leads for human review, kept non-blocking, never a replacement for deterministic tests on money path, login, or data integrity, and never a substitute for CEO phone check. Every agent run carries cost cap, turn cap, screenshot cap, time cap, and host blocklist set before it starts; fake accounts and data only, never real credentials or production.
+25. **Break tests, every build (CEO, 2026-12-30):** airplane/offline
+    (honest error, no fake success, typed text kept for retry); biggest
+    text size (readable, no overlap/clipping); half-filled form, swipe
+    away and back (no crash, no accidental submit, state clear); five
+    fast taps (one action only, no duplicate tickets/charges/records);
+    dark and light mode (readable contrast both); rotate; keyboard
+    open/close; reopen app mid-flow; emoji and very long text.
+    Pass/fail evidence per build; CEO sign-off before production.
+
+**Per-app gate row (copy per release, one page per app):**
+App / build / date:
+§10 security gate: PASS / FAIL / N/A+evidence per item —
+Break tests §12.25: PASS / FAIL per test —
+CEO sign-off: yes / no —
 11. First-impression QA: squint/blur test and flash test on first screen, icon, and store screenshots before publish. If blur kills it, redesign it.
 
 ---
