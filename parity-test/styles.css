@@ -7,6 +7,14 @@
   --faint: #7d7d7d; /* one grey step lighter: 4.43:1 -> ~5.0:1 on black (AA) */
   --line: #262626;
   --line-strong: #404040;
+  /* iOS v26 xerox palette tokens */
+  --gold: rgba(232, 184, 119, 1);
+  --cream: #fff3d6;
+  --cream-2: #fff6df;
+  --finale-gold-1: #e8b96a;
+  --finale-gold-2: #f3d9a4;
+  --finale-gold-3: #e0a44a;
+  --finale-gold-4: #d99a3e;
 }
 
 * { box-sizing: border-box; }
@@ -17,16 +25,24 @@ html {
   text-size-adjust: 100%;
 }
 
-html, body { overflow-x: hidden; overflow-x: clip; }
+/* Static app screen (CEO S26 Ultra bounce fix): the app never
+   scrolls, rubber-bands or pull-to-refreshes. Only inner panels
+   (privacy shell, suggestion card/list/thread) may scroll, with
+   overscroll contained so they never chain to the page. */
+html, body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation; /* no double-tap zoom, iOS parity */
+}
 
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
   color: var(--ink);
   background: var(--bg);
-  min-height: 100vh;
-  min-height: 100svh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100svh;
+  height: 100dvh; /* tracks URL bar + keyboard (resizes-content) */
   display: flex;
   flex-direction: column;
   -webkit-tap-highlight-color: transparent;
@@ -93,8 +109,11 @@ body {
 }
 .ghost-btn:hover { border-color: var(--line-strong); color: var(--ink); }
 .ghost-btn[hidden] { display: none; }
-.ghost-btn .sound-waves { opacity: 0.25; }
-.ghost-btn[aria-pressed="true"] .sound-waves { opacity: 1; }
+.sound-state { color: var(--faint); }
+#soundToggle[aria-pressed="true"] .sound-on,
+#soundToggle[aria-pressed="false"] .sound-off {
+  color: var(--gold); font-weight: 700;
+}
 
 .ghost-btn:focus-visible, .release-btn:focus-visible, #worryInput:focus-visible,
 .footer-link:focus-visible, .brand-link:focus-visible, .legal-card a:focus-visible {
@@ -104,6 +123,7 @@ body {
 
 .stage {
   flex: 1;
+  min-height: 0;
   display: grid;
   padding-top: 6px;
   padding-right: calc(16px + env(safe-area-inset-right, 0px));
@@ -113,6 +133,7 @@ body {
 
 .card {
   margin: auto;
+  max-height: 100%;
   width: min(680px, 100%);
   padding: clamp(10px, 3vw, 28px);
   text-align: center;
@@ -140,7 +161,7 @@ h1 {
    behind this area, centered on it. */
 .stage-area {
   position: relative;
-  min-height: 340px;
+  min-height: clamp(180px, 36dvh, 340px);
   display: grid;
   place-items: center;
   margin: 6px 0 2px;
@@ -396,7 +417,7 @@ body.breathing-focus .closing {
 @media (max-width: 520px) {
   #worryForm { flex-direction: column; }
   .release-btn { width: 100%; }
-  .stage-area { min-height: 310px; }
+  .stage-area { min-height: clamp(180px, 34dvh, 310px); }
 }
 
 @media (max-width: 360px) {
@@ -405,7 +426,7 @@ body.breathing-focus .closing {
   .ghost-btn { font-size: 0.84rem; padding: 10px 12px; }
   .card { padding: 8px 4px; }
   .stats { gap: 22px; }
-  .stage-area { min-height: 280px; }
+  .stage-area { min-height: clamp(170px, 34dvh, 280px); }
 }
 
 @media (max-height: 500px) {

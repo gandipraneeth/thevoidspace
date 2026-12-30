@@ -411,7 +411,8 @@
   function setSound(on, fromInit) {
     soundOn = on;
     soundToggle.setAttribute('aria-pressed', String(on));
-    soundLabel.textContent = on ? 'Sound on' : 'Sound off';
+    /* Sound [On|Off] xerox: aria-pressed drives gold state in CSS */
+    soundToggle.setAttribute('aria-label', on ? 'Sound on' : 'Sound off');
     storageSet(SOUND_KEY, on ? '1' : '0');
     // At init there has been no user gesture yet: don't create an
     // AudioContext or schedule a preview tone that could sound later.

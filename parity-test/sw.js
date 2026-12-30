@@ -7,7 +7,7 @@
    always reach installed copies. */
 'use strict';
 
-var CACHE_VERSION = 'voidspace-parity-test-20261230'; /* local parity build: restamp before any publish */
+var CACHE_VERSION = 'voidspace-parity-test-20261230b'; /* local parity build: restamp before any publish */
 
 var APP_SHELL = [
   './index.html',
