@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="description" content="Privacy and disclaimer for The Void Space — what is stored on your device, and what is never collected." />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Void Space" />
+  <title>Privacy &amp; Disclaimer — The Void Space</title>
+  <link rel="icon" type="image/png" sizes="192x192" href=".../assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href=".../assets/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css?v=20261230c" />
+  <link rel="stylesheet" href="suggestions.css?v=20261230c" />
+</head>
+<body class="legal-page">
+  <main class="legal-shell">
+    <a class="legal-brand" href="./" aria-label="Back to The Void Space">
+      <span class="brand-mark" aria-hidden="true"></span><span>The Void Space</span>
+    </a>
+    <p class="legal-eyebrow">Privacy &amp; Disclaimer</p>
+    <h1 class="legal-h1">Your words stay with you</h1>
+    <p class="legal-date">Last updated: December 29, 2026</p>
+
+    <section class="legal-block">
+      <h2>Privacy</h2>
+      <p>No account. No tracking. What you type stays on your phone — it never gets sent to us or anyone else. Your words are only used for the animation, then they're gone.</p>
+    </section>
+    <section class="legal-block">
+      <h2>What the app stores — only on your device</h2>
+      <p>1. Your counters and journey stars — never your typed words.<br />
+      2. Your sound choice, and whether guidance was shown.<br />
+      3. Your last closing line, and your suggestion number and passcode — only if you sent a suggestion.</p>
+      <p>That's it. Clear the app data or uninstall the app, and all of this is removed.</p>
+    </section>
+    <section class="legal-block">
+      <h2>Nothing collected</h2>
+      <p>No analytics. No ads. No cookies. No creepy tracking. The ritual works offline, and your worry or wish words never leave your phone. That's the Void's promise.</p>
+      <p>One exception, only if you choose it: if you tap below and press Submit, only the suggestion text you typed there is sent to Venniverse — no name, no email. Checking a reply sends only your suggestion number and passcode. Cancel or tap outside, and nothing is sent. Your worry and wish words are never sent, ever.</p>
+    </section>
+    <section class="legal-block">
+      <h2>Disclaimer</h2>
+      <p>A reflective aid for general wellbeing — not medical or mental-health treatment, therapy, or counselling, and no wish is promised. If you are struggling or in crisis, please reach out to a trusted person or a qualified professional.</p>
+    </section>
+
+    <div class="suggest-actions">
+      <button type="button" class="suggest-link" id="suggestOpen">Questions or suggestions? <span class="tap-here">Tap here</span></button>
+      <button type="button" class="suggest-link" id="suggestMine">My Suggestions (<span class="suggest-count-num" id="suggestMineCount">0</span>)</button>
+    </div>
+    <p class="legal-built">Built by Venniverse</p>
+    <a class="legal-back-pill" href="./">← Back to Void Space</a>
+  </main>
+
+  <div class="suggest-overlay" id="suggestOverlay">
+    <div class="suggest-sheet" id="suggestSheet" role="dialog" aria-modal="true" aria-label="Suggestion Box"></div>
+  </div>
+  <script src="suggestions.js?v=20261230c"></script>
+  <script src="lock.js?v=20261230c"></script>
+</body>
+</html>
