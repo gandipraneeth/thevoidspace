@@ -1,0 +1,2607 @@
+/* The Void Space — black, white, grey. Nothing else. */
+:root {
+  color-scheme: dark;
+  --bg: #000000;
+  --ink: #f5f5f5;
+  --muted: #a3a3a3;
+  --faint: #7d7d7d; /* one grey step lighter: 4.43:1 -> ~5.0:1 on black (AA) */
+  --line: #262626;
+  --line-strong: #404040;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+html, body { overflow-x: hidden; overflow-x: clip; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#voidCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.site-header, .stage, .site-footer { position: relative; z-index: 1; }
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+  padding-right: calc(clamp(16px, 4vw, 40px) + env(safe-area-inset-right, 0px));
+  padding-bottom: 8px;
+  padding-left: calc(clamp(16px, 4vw, 40px) + env(safe-area-inset-left, 0px));
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* A small black hole: black disc, thin grey ring. */
+.brand-mark {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #000;
+  border: 1.5px solid #d4d4d4;
+  box-shadow: 0 0 0 3px rgba(255,255,255,0.08), 0 0 14px rgba(255,255,255,0.25);
+  flex: none;
+}
+
+.header-actions { display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+.ghost-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 10px 16px;
+  font: inherit; font-size: 0.88rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ghost-btn:hover { border-color: var(--line-strong); color: var(--ink); }
+.ghost-btn[hidden] { display: none; }
+.ghost-btn .sound-waves { opacity: 0.25; }
+.ghost-btn[aria-pressed="true"] .sound-waves { opacity: 1; }
+
+.ghost-btn:focus-visible, .release-btn:focus-visible, #worryInput:focus-visible,
+.footer-link:focus-visible, .brand-link:focus-visible, .legal-card a:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.stage {
+  flex: 1;
+  display: grid;
+  padding-top: 6px;
+  padding-right: calc(16px + env(safe-area-inset-right, 0px));
+  padding-bottom: 20px;
+  padding-left: calc(16px + env(safe-area-inset-left, 0px));
+}
+
+.card {
+  margin: auto;
+  width: min(680px, 100%);
+  padding: clamp(10px, 3vw, 28px);
+  text-align: center;
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  color: var(--faint);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: clamp(1.55rem, 5vw, 2.3rem);
+  line-height: 1.15;
+  font-weight: 300;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+}
+
+/* The black hole stage. The hole itself is drawn on the canvas
+   behind this area, centered on it. */
+.stage-area {
+  position: relative;
+  min-height: 340px;
+  display: grid;
+  place-items: center;
+  margin: 6px 0 2px;
+}
+
+/* Your exact words, live, large and white in the void. */
+.stage-text {
+  margin: 0;
+  max-width: 92%;
+  font-size: clamp(1.4rem, 5vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: pre-line;
+  color: #ffffff;
+  text-shadow: 0 0 18px rgba(255,255,255,0.35), 0 2px 10px rgba(0,0,0,0.9);
+  overflow-wrap: anywhere;
+  transition: opacity 0.4s ease;
+}
+.stage-text.fading { opacity: 0; }
+
+/* Absolutely centered over the black hole stage, above the
+   (manually blurred) canvas — never pushed down by stage text. */
+.breath-wrap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 46px;
+  z-index: 5;
+  pointer-events: none;
+}
+.breath-wrap[hidden] { display: none; }
+
+/* Hologram lungs: dark bodies, black-lined edges with a soft
+   white/grey hologram glow. They enlarge on the inhale and settle
+   back to normal on the exhale; JS drives scale + glow per frame. */
+.breath-lungs {
+  width: min(310px, 80vw);
+  height: auto;
+}
+/* Throat (trachea + bronchi) stays in place; only the lung
+   bodies expand, anchored at their top edge so they grow
+   downward/outward below the fixed throat. JS scales this
+   group, never the whole graphic. */
+.lung-expand {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  will-change: transform;
+}
+/* Bright hologram outline beneath the black-lined bodies. Glow
+   strength is driven by --lung-glow from JS (opacity only — no
+   CSS filters, which failed to show on a real phone). */
+.lung-halo {
+  fill: none;
+  stroke: rgba(255,255,255,0.95);
+  stroke-width: 10;
+  stroke-linejoin: round;
+  opacity: var(--lung-glow, 0.75);
+}
+.lung-body {
+  fill: rgba(10,10,10,0.62);
+  stroke: #000000;
+  stroke-width: 4.5;
+  stroke-linejoin: round;
+}
+.lung-line {
+  fill: none;
+  stroke: rgba(255,255,255,0.96);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lung-trachea { stroke-width: 2.6; }
+/* Inner bronchial trees: bright core lines over a wide soft
+   halo copy. The halo opacity is driven by --lung-tree-glow
+   from JS with the same eased breath fullness as the scale —
+   clearly glowing at full inhale, soft on the exhale.
+   Opacity only, no CSS filters (Android reliability). */
+.lung-tree-glow {
+  fill: none;
+  stroke: rgba(255,255,255,0.95);
+  stroke-width: 7.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: var(--lung-tree-glow, 0.16);
+}
+.lung-tree { stroke: rgba(255,255,255,0.98); stroke-width: 2.6; }
+.lung-scan {
+  fill: none;
+  stroke: rgba(255,255,255,0.20);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 7;
+}
+
+/* Breathing focus: the space, stars and black hole stay visible
+   but blurred; only the lungs and breathing text stay sharp.
+   The canvas blur is baked into pixels by app.js (manual
+   downscale/upscale snapshot) — CSS filter: blur() on the canvas
+   silently failed on a real phone, so it is not used at all.
+   Surrounding UI simply dims (opacity always works). */
+.site-header, .site-footer, .eyebrow, h1, #worryForm, .hint,
+.stats, .release-message, .closing {
+  transition: opacity 1.2s ease;
+}
+body.breathing-focus .site-header,
+body.breathing-focus .site-footer,
+body.breathing-focus .eyebrow,
+body.breathing-focus h1,
+body.breathing-focus #worryForm,
+body.breathing-focus .hint,
+body.breathing-focus .stats,
+body.breathing-focus .release-message,
+body.breathing-focus .closing {
+  opacity: 0.38;
+}
+
+.breath-label { margin: 4px 0 0; position: relative; z-index: 6; text-shadow: 0 2px 10px #000, 0 0 18px #000; font-size: 1.25rem; font-weight: 300; letter-spacing: 0.08em; }
+.breath-cycle { margin: 0; color: var(--muted); font-size: 0.88rem; min-height: 1.2em; }
+
+#worryForm {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+#worryInput {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  background: #0a0a0a;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink);
+  font: inherit;
+  font-size: max(16px, 1rem);
+  padding: 13px 22px;
+  text-align: center;
+}
+#worryInput::placeholder { color: var(--faint); }
+#worryInput:disabled { opacity: 0.5; }
+
+.release-btn {
+  border: 0;
+  border-radius: 999px;
+  min-height: 52px;
+  padding: 13px 28px;
+  font: inherit;
+  font-weight: 700;
+  color: #000000;
+  background: #ffffff;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.release-btn:hover { background: #e5e5e5; }
+.release-btn:disabled { opacity: 0.45; cursor: default; }
+
+.hint { color: var(--faint); font-size: 0.86rem; margin: 12px 0 0; }
+.hint kbd {
+  background: #171717;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-family: inherit;
+  font-size: 0.8em;
+  color: var(--muted);
+}
+
+.closing {
+  min-height: 1.5em;
+  margin: 18px 0 0;
+  font-size: 1.05rem;
+  font-style: italic;
+  font-weight: 300;
+  color: #e5e5e5;
+}
+
+.stats {
+  display: flex;
+  justify-content: center;
+  gap: clamp(28px, 8vw, 64px);
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.stat { display: grid; gap: 2px; }
+.stat-num {
+  font-size: 1.6rem; font-weight: 300; color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+.stat-label {
+  color: var(--faint); font-size: 0.72rem;
+  letter-spacing: 0.18em; text-transform: uppercase;
+}
+.release-message { color: var(--muted); font-size: 0.92rem; margin: 10px 0 0; min-height: 1.3em; }
+
+.site-footer {
+  padding-top: 12px;
+  padding-right: calc(20px + env(safe-area-inset-right, 0px));
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  padding-left: calc(20px + env(safe-area-inset-left, 0px));
+  text-align: center;
+  color: var(--faint);
+  font-size: 0.86rem;
+}
+.site-footer p { margin: 4px 0; }
+.credit { letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.7rem; }
+
+.footer-link {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  display: inline-block;
+  padding: 14px 6px;
+  margin: -14px -2px;
+}
+.footer-link:hover { color: var(--ink); }
+
+.ios-hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 14px auto 0;
+  max-width: 42ch;
+}
+.ios-hint[hidden] { display: none; }
+
+.brand-link { color: inherit; text-decoration: none; }
+
+.legal-card { text-align: left; max-width: 680px; }
+.legal-card h1 { font-size: clamp(1.5rem, 4.5vw, 2rem); }
+.legal-card h2 { font-size: 1.05rem; margin: 22px 0 6px; color: #ffffff; font-weight: 600; }
+.legal-card p, .legal-card li { color: #d4d4d4; line-height: 1.65; }
+.legal-card ul { margin: 6px 0; padding-left: 20px; }
+.legal-card a { color: #ffffff; overflow-wrap: anywhere; }
+.legal-updated { color: var(--faint); font-size: 0.88rem; margin: 0 0 10px; }
+.legal-back { margin-top: 26px; }
+.legal-back a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 4px;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+@media (max-width: 520px) {
+  #worryForm { flex-direction: column; }
+  .release-btn { width: 100%; }
+  .stage-area { min-height: 310px; }
+}
+
+@media (max-width: 360px) {
+  .eyebrow { font-size: 0.66rem; letter-spacing: 0.2em; }
+  .brand { font-size: 0.72rem; letter-spacing: 0.2em; }
+  .ghost-btn { font-size: 0.84rem; padding: 10px 12px; }
+  .card { padding: 8px 4px; }
+  .stats { gap: 22px; }
+  .stage-area { min-height: 280px; }
+}
+
+@media (max-height: 500px) {
+  .site-header {
+    padding-top: calc(8px + env(safe-area-inset-top, 0px));
+    padding-bottom: 2px;
+  }
+  .stage { padding-top: 2px; padding-bottom: 12px; }
+  h1 { font-size: clamp(1.3rem, 4vw, 1.8rem); }
+  .stage-area { min-height: 190px; margin: 2px 0; }
+  .breath-lungs { width: min(220px, 62vw); }
+  .stats { margin-top: 12px; padding-top: 12px; }
+  .closing { margin-top: 10px; }
+  .site-footer { padding-top: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-text { transition: opacity 0.9s ease; }
+  .lung-expand { will-change: auto; }
+  .site-header, .site-footer, .eyebrow, h1,
+  #worryForm, .hint, .stats, .release-message, .closing {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  #voidCanvas { display: none; }
+  .stat-num { color: CanvasText; }
+  .release-btn { border: 1px solid ButtonText; }
+  .brand-mark { background: Canvas; border-color: CanvasText; box-shadow: none; }
+  .lung-body { fill: Canvas; stroke: CanvasText; }
+  .lung-halo { stroke: CanvasText; opacity: 1; }
+  .lung-line, .lung-tree { stroke: CanvasText; }
+  .lung-scan, .lung-tree-glow { display: none; }
+}
+
+/* Breathing reveal (additive): Release "Let it go" and Manifest
+   "Universe heard you" share one line, position and style.
+   Words start invisible and glow in one per completed breath. */
+.breath-reveal {
+  margin: 0;
+  position: relative;
+  z-index: 6;
+  font-size: clamp(1.35rem, 5vw, 1.8rem);
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  text-shadow: 0 0 22px rgba(255, 236, 200, 0.55), 0 2px 10px #000;
+}
+.breath-reveal[hidden] { display: none; }
+.breath-reveal .reveal-word { opacity: 0; }
+
+/* Manifest entry: one quiet link under the hint; header untouched. */
+/* Zero-layout overlay: the mode links sit in the closing
+   line's reserved slot and add no height, so the original
+   typing frame (stage, form, hint, stats) keeps its exact
+   live placement. When a closing line is showing it owns
+   the slot and the links step aside until typing resumes. */
+.mode-row { margin: 6px 0 -50px; position: relative; z-index: 2; }
+body:has(.closing:not(:empty)) .mode-row { opacity: 0; pointer-events: none; }
+.mode-link {
+  background: none;
+  border: 0;
+  min-height: 44px;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.mode-link:hover { color: var(--ink); }
+.mode-link:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+body.breathing-focus .mode-row { opacity: 0.38; }
+.mode-row { transition: opacity 1.2s ease; }
+/* Breathing composition (scoped to a reveal being shown): lungs,
+   then breathe cue below them, count, reveal line. The
+   whole stack is shifted down so the lungs sit in the
+   middle of the frame, not up at the top; transform only,
+   no layout/architecture change. Margin under the lungs
+   clears their inhale expansion (scale 1.22 downward). */
+.breath-wrap:has(.breath-reveal:not([hidden])) {
+  gap: 0;
+  transform: translateY(36px);
+}
+.breath-wrap:has(.breath-reveal:not([hidden])) .breath-lungs {
+  width: min(230px, 68vw);
+  margin-bottom: 38px;
+}
+.breath-wrap:has(.breath-reveal:not([hidden])) .breath-label { margin: 0; }
+.breath-wrap:has(.breath-reveal:not([hidden])) .breath-cycle { margin-top: 6px; }
+.breath-wrap:has(.breath-reveal:not([hidden])) .breath-reveal {
+  margin-top: 14px;
+  text-align: center;
+}
+@media (max-width: 360px) {
+  .breath-wrap:has(.breath-reveal:not([hidden])) { transform: translateY(28px); }
+  .breath-wrap:has(.breath-reveal:not([hidden])) .breath-lungs {
+    width: min(200px, 64vw);
+    margin-bottom: 34px;
+  }
+  .breath-wrap:has(.breath-reveal:not([hidden])) .breath-cycle { margin-top: 4px; }
+  .breath-wrap:has(.breath-reveal:not([hidden])) .breath-reveal { margin-top: 10px; }
+}
+
+/* Manifest lungs brighten with the breath: JS drives
+   --lung-line (and --lung-glow for the halo) from the same
+   eased fullness as the scale, so linework glows brighter on
+   the inhale and settles softer on the exhale. Opacity only —
+   no CSS filters, which failed on a real phone. Scoped to
+   Manifest breathing; Release linework is unchanged. */
+.breath-wrap:has(#manifestReveal:not([hidden])) .lung-expand .lung-line {
+  opacity: var(--lung-line, 0.6);
+}
+.breath-wrap:has(#manifestReveal:not([hidden])) .lung-expand .lung-tree {
+  opacity: var(--lung-line, 0.6);
+}
+.breath-wrap:has(#manifestReveal:not([hidden])) .lung-expand .lung-scan {
+  opacity: calc(var(--lung-line, 0.6) * 0.45);
+}
+
+/* Opening choice (additive plugin): full-screen baked blur
+   over the Void (canvas pixels, see app.js — no CSS filter),
+   heading and two stacked options sharp above it:
+   Release a worry, then Manifest, up/down — never side by
+   side. Existing Release and Manifest flows are untouched;
+   this layer only shows/hides them. Black/white/grey only. */
+.choice-row { display: none; }
+body.choosing .choice-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: min(340px, 100%);
+  margin: 22px auto 0;
+  gap: 14px;
+  position: relative;
+  top: -124px; /* pair sits in the middle of the screen */
+  animation: choiceIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+body.choosing #worryForm,
+body.choosing .hint,
+body.choosing .mode-row,
+body.choosing .closing,
+body.choosing .stats,
+body.choosing .release-message,
+body.choosing .ios-hint { display: none; }
+/* The blurred Void owns the screen; chrome recedes. */
+body.choosing .site-header,
+body.choosing .site-footer { opacity: 0.55; }
+body.choosing .eyebrow,
+body.choosing h1 {
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9), 0 0 34px rgba(0, 0, 0, 0.75);
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+.choice-btn {
+  flex: none;
+  width: 100%;
+  min-height: 72px;
+  display: grid;
+  place-content: center;
+  gap: 3px;
+  padding: 15px 18px;
+  background: rgba(10, 10, 10, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.32); /* slim, non-color */
+  border-radius: 22px;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.25s ease, background 0.25s ease, transform 0.25s ease;
+}
+.choice-btn:hover {
+  border-color: rgba(255, 255, 255, 0.65);
+  background: rgba(23, 23, 23, 0.78);
+  transform: translateY(-1px);
+}
+.choice-btn:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+.choice-title { font-size: 1.05rem; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
+.choice-sub { font-size: 0.86rem; font-weight: 300; color: #c9c9c9; }
+.mode-sep { color: var(--faint); }
+@keyframes choiceIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+/* Leaving the opening: the tapped option grows, its border
+   thickens bright white, and its word lifts and spreads into
+   the orbit line as the baked blur fades out over the
+   sharpening Void. The other option and heading melt away.
+   Transform/opacity only — no layout or architecture change. */
+body.choice-leaving .eyebrow,
+body.choice-leaving h1 {
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+}
+body.choice-leaving .choice-btn { pointer-events: none; }
+body.choice-leaving .choice-btn:not(.choice-selected) {
+  opacity: 0;
+  transform: translateY(10px) scale(0.97);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+body.choice-leaving .choice-btn.choice-selected {
+  position: relative;
+  z-index: 3;
+  animation: choiceGrowMerge 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+body.choice-leaving .choice-selected .choice-title {
+  animation: choiceWordMerge 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+body.choice-leaving .choice-selected .choice-sub {
+  animation: choiceSubFade 0.45s ease both;
+}
+@keyframes choiceGrowMerge {
+  0% {
+    transform: scale(1);
+    border-color: rgba(255, 255, 255, 0.32);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+    opacity: 1;
+  }
+  34% {
+    transform: scale(1.07);
+    border-color: #ffffff;
+    box-shadow: inset 0 0 0 1.5px #ffffff,
+      0 0 34px rgba(255, 255, 255, 0.28), 0 18px 44px rgba(0, 0, 0, 0.45);
+    opacity: 1;
+  }
+  62% {
+    transform: scale(1.1);
+    border-color: #ffffff;
+    box-shadow: inset 0 0 0 1.5px #ffffff,
+      0 0 38px rgba(255, 255, 255, 0.22), 0 18px 44px rgba(0, 0, 0, 0.45);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.14);
+    border-color: #ffffff;
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0),
+      0 0 44px rgba(255, 255, 255, 0);
+    background: rgba(10, 10, 10, 0);
+    opacity: 0;
+  }
+}
+@keyframes choiceWordMerge {
+  0% { transform: translateY(0) scale(1); letter-spacing: 0.02em; opacity: 1; color: var(--ink); }
+  34% { transform: translateY(-30px) scale(1.06); letter-spacing: 0.14em; opacity: 1; }
+  62% { transform: translateY(-82px) scale(0.98); letter-spacing: 0.28em; opacity: 0.92; }
+  100% {
+    transform: translateY(-128px) scale(0.9);
+    letter-spacing: 0.42em;
+    opacity: 0;
+    color: #f3d9a4; /* dissolves into the gold orbit line */
+  }
+}
+@keyframes choiceSubFade {
+  to { opacity: 0; transform: translateY(6px); }
+}
+/* Entering a mode: the typing frame rises out of the blur. */
+/* Fade only: the typing frame never moves from its original
+   placement during the entry transition. */
+@keyframes voidEnter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+body.entering-mode .eyebrow,
+body.entering-mode h1,
+body.entering-mode #worryForm,
+body.entering-mode .hint,
+body.entering-mode .mode-row,
+body.entering-mode .stats,
+body.entering-mode .release-message {
+  animation: voidEnter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+body.entering-mode h1 { animation-delay: 0.05s; }
+body.entering-mode #worryForm { animation-delay: 0.04s; }
+body.entering-mode .hint { animation-delay: 0.1s; }
+body.entering-mode .mode-row { animation-delay: 0.14s; }
+body.entering-mode .stats,
+body.entering-mode .release-message { animation-delay: 0.18s; }
+
+/* Breathe pause (both modes): after the sequence, a held line
+   over the blurred void before the lungs appear. */
+.breathe-pause {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0 18px;
+  z-index: 6;
+  pointer-events: none;
+  font-size: clamp(1.55rem, 6vw, 2.15rem);
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  text-shadow: 0 0 26px rgba(255, 236, 200, 0.4), 0 2px 14px #000;
+  animation: breathePauseIn 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.breathe-pause[hidden] { display: none; }
+@keyframes breathePauseIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .choice-btn { transition: none; }
+  .choice-btn:hover { transform: none; }
+  body.choosing .choice-row,
+  body.entering-mode .eyebrow,
+  body.entering-mode h1,
+  body.entering-mode #worryForm,
+  body.entering-mode .hint,
+  body.entering-mode .mode-row,
+  body.entering-mode .stats,
+  body.entering-mode .release-message,
+  .breathe-pause { animation: none; }
+  body.choice-leaving .choice-btn,
+  body.choice-leaving .choice-selected .choice-title,
+  body.choice-leaving .choice-selected .choice-sub,
+  body.choice-leaving .eyebrow,
+  body.choice-leaving h1 { transition: none; animation: none; }
+}
+@media (forced-colors: active) {
+  .choice-btn { border-color: ButtonText; }
+}
+
+/* Phone-test fix (2026-12-22): frame-expanding choice transition,
+   Ready gate before breathing, growing reveal finale, then back
+   to the choice screen. Additive overlay layers only. */
+body.choosing .choice-row { z-index: 10; }
+#choiceFrame {
+  position: fixed; z-index: 20; pointer-events: none;
+  transform-origin: 0 0; will-change: transform, opacity;
+  border: 1px solid rgba(255,255,255,0.9); border-radius: 22px;
+  box-shadow: 0 0 34px rgba(255,255,255,0.22), inset 0 0 24px rgba(255,255,255,0.05);
+}
+#choiceFrame[hidden], #choiceWord[hidden] { display: none; }
+#choiceWord {
+  position: fixed; z-index: 21; pointer-events: none;
+  will-change: transform, opacity;
+  transform: translate(-50%, -50%);
+  font-size: 1.05rem; font-weight: 600; letter-spacing: 0.02em;
+  color: #ffffff; white-space: nowrap;
+  text-shadow: 0 2px 14px rgba(0,0,0,0.9);
+}
+body.choice-leaving .choice-btn.choice-selected {
+  animation: none; opacity: 1; background: transparent;
+  border-color: transparent; box-shadow: none;
+}
+body.choice-leaving .choice-selected .choice-title { opacity: 0; animation: none; }
+.breathe-pause {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 26px; pointer-events: none;
+}
+.breathe-pause[hidden] { display: none; }
+.breathe-pause-line { margin: 0; }
+.ready-btn {
+  pointer-events: auto; min-height: 54px; min-width: 168px;
+  padding: 14px 38px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.55);
+  background: rgba(10,10,10,0.62); color: #ffffff;
+  font: inherit; font-size: 1rem; font-weight: 600; letter-spacing: 0.08em;
+  cursor: pointer; touch-action: manipulation;
+  box-shadow: 0 18px 44px rgba(0,0,0,0.45);
+  animation: breathePauseIn 1.15s cubic-bezier(0.22,1,0.36,1) both;
+}
+.ready-btn:hover { border-color: #ffffff; background: rgba(23,23,23,0.85); }
+.ready-btn:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+.reveal-finale {
+  position: fixed; inset: 0; z-index: 30; display: grid;
+  place-items: center; padding: 24px; pointer-events: none;
+}
+/* v4 perf: darken via opacity on a pseudo-layer (compositor),
+   not by animating background rgba (full-screen paint/frame). */
+.reveal-finale::before {
+  content: ""; position: absolute; inset: 0;
+  background: #000; opacity: 0.55; pointer-events: none;
+}
+.reveal-finale.playing::before { animation: finaleDark 6.5s ease both; }
+.reveal-finale > * { position: relative; z-index: 1; }
+.reveal-finale[hidden] { display: none; }
+.reveal-finale-line {
+  margin: 0; text-align: center; color: #ffffff;
+  font-size: clamp(1.55rem, 7.2vw, 3rem); font-weight: 300; white-space: nowrap;
+  letter-spacing: 0.05em; line-height: 1.2;
+  text-shadow: 0 0 34px rgba(255,236,200,0.55), 0 2px 16px #000;
+}
+.reveal-finale.playing .reveal-finale-line {
+  animation: finaleGrow 6.5s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes finaleDark {
+  0% { opacity: 0.45; }
+  55% { opacity: 0.82; }
+  100% { opacity: 0.96; }
+}
+/* v4 perf: scale/opacity only — letter-spacing animation forced
+   text layout every frame. Slight x-stretch keeps the spreading
+   feel without relayout. */
+@keyframes finaleGrow {
+  0% { transform: scale(0.72, 0.72); opacity: 0.9; }
+  70% { transform: scale(1.24, 1.18); opacity: 1; }
+  100% { transform: scale(1.28, 1.22); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ready-btn, .reveal-finale.playing::before,
+  .reveal-finale.playing .reveal-finale-line { animation: none; }
+  .reveal-finale::before { opacity: 0.92; }
+}
+
+/* Manifest finale: "Universe heard you" written by starlight.
+   A star point flies in from the corner and traces each letter;
+   Release keeps the popup word reveal above, unchanged. */
+.star-writing {
+  width: min(94vw, 620px); height: auto; overflow: visible;
+  /* v4 perf: no drop-shadow filter (re-rasterized per frame in
+     WKWebView); glow strokes already carry the light. */
+}
+.star-writing[hidden] { display: none; }
+.reveal-finale.playing .star-writing {
+  animation: starFinaleGrow 6.5s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes starFinaleGrow {
+  0% { transform: scale(0.96); }
+  62% { transform: scale(1); }
+  100% { transform: scale(1.07); }
+}
+.star-write-sky circle { fill: #ffffff; opacity: 0.55; }
+.star-write-glow, .star-write-core {
+  fill: none; stroke-linecap: round; stroke-linejoin: round;
+}
+.star-write-glow { stroke: rgba(255, 205, 120, 0.34); stroke-width: 8; }
+.star-write-core { stroke: #fff6df; stroke-width: 3.4; }
+.star-sparkle { fill: #ffe9bb; }
+.star-pen-halo { fill: rgba(255, 214, 140, 0.28); }
+.star-pen-star { fill: #fff3d6; }
+.star-pen-core { fill: #ffffff; }
+.reveal-finale-line.sr-only-line {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal-finale.playing .star-writing { animation: none; }
+}
+
+/* Final polish: sparse stars here and there, full screen up and
+   down around the starlight line — bright enough to clearly see
+   on a phone, gentle twinkle, not a bunch. */
+.finale-sky-star {
+  fill: #fff6df; opacity: 0.95;
+  stroke: rgba(255, 214, 140, 0.55); stroke-width: 2.2;
+  animation: finaleStarTwinkle 4.6s ease-in-out infinite;
+}
+.finale-sky-star:nth-child(3n) { fill: #ffffff; }
+.finale-sky-star:nth-child(4n) { fill: #ffe2a8; }
+@keyframes finaleStarTwinkle {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+/* Release finale: "Let it go" grows, then each letter breaks
+   into small particles scattering word by word, letter by letter. */
+.finale-letter { display: inline-block; will-change: transform, opacity; }
+.finale-particle {
+  position: fixed; z-index: 31; border-radius: 50%; pointer-events: none;
+  background: #fff3d6; box-shadow: 0 0 8px rgba(255, 226, 170, 0.8);
+  will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .finale-sky-star { animation: none; opacity: 0.95; }
+}
+
+/* Rule Book fix batch (local sample, 2026-12-26): header one row
+   on phones, finale layout locked. Design/colors unchanged. */
+html { scrollbar-gutter: stable; }
+.eyebrow { white-space: nowrap; }
+.mode-row {
+  display: flex; align-items: center; justify-content: center;
+  flex-wrap: nowrap; white-space: nowrap;
+}
+.mode-link { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+@media (max-width: 520px) {
+  .eyebrow { letter-spacing: 0.24em; }
+  .site-header { flex-wrap: nowrap; gap: 8px; }
+  .brand { font-size: 0.7rem; letter-spacing: 0.1em; gap: 8px; white-space: nowrap; }
+  .brand-mark { width: 16px; height: 16px; }
+  .header-actions { flex-wrap: nowrap; gap: 6px; }
+  .ghost-btn { font-size: 0.82rem; padding: 10px; gap: 6px; white-space: nowrap; }
+  /* Install becomes icon-only on phones so brand + Install +
+     Sound fit one balanced row; label stays for screen readers. */
+  #installBtn { width: 44px; padding-left: 0; padding-right: 0; }
+  #installBtn span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0, 0, 0, 0); white-space: nowrap;
+  }
+}
+@media (max-width: 360px) {
+  .eyebrow { letter-spacing: 0.18em; }
+  .brand { font-size: 0.66rem; letter-spacing: 0.08em; }
+}
+
+/* ---- Better-update batch (2026-12-29, owner-approved) ----
+   Same palette/design. Fixes footer clipping at short heights,
+   visible validation, gentle Skip + progress hairline, finale
+   hold with Done/Again/Other. Revert: delete this block and the
+   matching app.js/index.html additions. */
+body { overflow-y: auto; }
+.stage { min-height: 0; }
+.stage-area { min-height: min(340px, 44dvh); }
+@media (max-width: 520px) {
+  .stage-area { min-height: min(310px, 44dvh); }
+}
+@media (max-width: 360px) {
+  .stage-area { min-height: min(280px, 42dvh); }
+}
+/* Choice buttons are shifted up visually (top:-124px); reclaim
+   most of that dead layout space so the footer is not pushed
+   below the fold on the home screen. Visual position unchanged. */
+body.choosing .choice-row { margin-bottom: -90px; }
+body.choosing .site-header,
+body.choosing .site-footer { opacity: 0.75; }
+.site-footer { color: var(--muted); }
+@media (max-height: 760px) {
+  .stats { margin-top: 12px; padding-top: 12px; }
+  .closing { margin-top: 10px; }
+  .stage { padding-bottom: 10px; }
+  .site-footer { padding-top: 6px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+}
+.hint.validation { color: var(--ink); transition: none; }
+/* During breathing the typing frame steps fully aside (layout
+   kept, so nothing jumps) — payoff words no longer sit over a
+   visible textbox/buttons. */
+body.breathing-focus #worryForm,
+body.breathing-focus .hint,
+body.breathing-focus .mode-row,
+body.breathing-focus .closing,
+body.breathing-focus .stats,
+body.breathing-focus .release-message {
+  visibility: hidden;
+}
+/* Gentle Skip: small, muted, fades in after the ritual has had
+   its first moment. Keyboard accessible, 44px target. */
+.skip-btn {
+  position: fixed;
+  /* v4: bottom-right, clear of centered counters/message/footer
+     text (was bottom-center, overlapping "2 worries released"). */
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+  z-index: 40;
+  min-height: 44px;
+  padding: 10px 22px;
+  background: rgba(10, 10, 10, 0.55);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font: inherit; font-size: 0.88rem; letter-spacing: 0.04em;
+  cursor: pointer;
+  touch-action: manipulation;
+  opacity: 0;
+  animation: skipIn 0.8s ease 1.4s both;
+}
+.skip-btn[hidden] { display: none; }
+.skip-btn.ready { pointer-events: auto; }
+.skip-btn:hover, .skip-btn:focus-visible { color: var(--ink); border-color: var(--line-strong); opacity: 1; }
+.skip-btn:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+@keyframes skipIn { from { opacity: 0; } to { opacity: 0.8; } }
+@keyframes finaleIn { from { opacity: 0; } to { opacity: 1; } }
+/* Progress hairline: 2px, gold, bottom edge, barely there. */
+.ritual-progress {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  height: 2px; z-index: 40; pointer-events: none;
+  background: rgba(255, 255, 255, 0.06);
+}
+.ritual-progress[hidden] { display: none; }
+.ritual-progress span {
+  display: block; height: 100%; width: 100%;
+  background: rgba(232, 184, 119, 0.55);
+  transform: scaleX(0); transform-origin: left center;
+  transition: transform 0.3s linear;
+}
+/* Finale hold: choices fade in after the line's moment. */
+.finale-actions {
+  position: absolute;
+  left: 50%;
+  bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+  width: min(94vw, 560px);
+  pointer-events: none; /* .ready (JS, after fade-in) enables taps */
+  opacity: 0;
+  animation: finaleIn 0.9s ease 3s both;
+}
+.finale-actions[hidden] { display: none; }
+.finale-actions.ready { pointer-events: auto; }
+.finale-btn {
+  min-height: 48px;
+  padding: 12px 26px;
+  background: rgba(10, 10, 10, 0.62);
+  color: var(--ink);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 999px;
+  font: inherit; font-size: 0.95rem; font-weight: 600; letter-spacing: 0.04em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.finale-btn:hover { border-color: rgba(255, 255, 255, 0.65); }
+.finale-btn:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .skip-btn, .finale-actions { animation: none; opacity: 0.9; }
+  .ritual-progress span { transition: none; }
+}
+
+/* ---- v3 native header guard (2026-12-29) ----
+   Root cause: keyboard focus scrolls the page up, sliding the
+   header under the iOS status bar during the ritual; Sound sat
+   under the battery/signal icons and could not be tapped.
+   Fix (native only — html.native-ios is set by native.js inside
+   the Capacitor shell; web is untouched):
+   1. Header is sticky at the top of the web view with its
+      safe-area padding intact, so it can never scroll under the
+      status bar; near-black background keeps clock/battery
+      readable over it. Design/palette/words unchanged.
+   2. Scroll locks during breathing/finale phases; native.js
+      resets scroll to top at every phase change.
+   Revert: delete this block and the v3 parts of native.js. */
+html.native-ios .site-header {
+  /* Fixed, not sticky: WKWebView keyboard-focus scroll can push
+     even sticky content off-screen (user screenshot 2026-12-29:
+     header gone, eyebrow under the clock, empty-submit). Fixed
+     pins brand + Sound below the status bar on every screen,
+     while the page underneath may still shift up so the input
+     and Send/Release button stay visible above the keyboard. */
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.88);
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+}
+/* Reserve the fixed header's height (16 top + 44 row + 8 bottom,
+   plus safe-area) so layout/design below it is unchanged. */
+html.native-ios body {
+  padding-top: calc(68px + env(safe-area-inset-top, 0px));
+  overscroll-behavior: none;
+}
+html.native-ios body.breathing-focus,
+html.native-ios body.reveal-finale {
+  overflow-y: hidden;
+}
+
+/* ---- v4 (2026-12-29): fixed native screen, ritual focus,
+   opening logo, smooth transitions. Owner issue list 1-14.
+   Revert: delete this block + matching app/native/index bits. */
+
+/* Ritual focus (all platforms): while letters animate/breathe,
+   the typing frame and counters step aside (layout kept, no
+   jump), mode links cannot be tapped, Skip overlaps nothing. */
+body.ritual-active #worryForm,
+body.ritual-active .hint,
+body.ritual-active .mode-row,
+body.ritual-active .closing,
+body.ritual-active .stats,
+body.ritual-active .release-message {
+  visibility: hidden;
+}
+body.ritual-active .mode-row,
+body.breathing-focus .mode-row,
+body.reveal-finale .mode-row,
+body.choosing .mode-row { pointer-events: none; }
+
+/* Opening logo (native launch only; web never gets .opening). */
+#openingOverlay { display: none; }
+html.native-ios.opening #openingOverlay {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 26px;
+  position: fixed; inset: 0; z-index: 100;
+  background: #000;
+  animation: openingOut 0.4s ease 1.5s both;
+}
+.opening-mark {
+  width: min(62vw, 300px); height: auto;
+  animation: openingMark 1.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.opening-name {
+  margin: 0; color: #f5f5f5; font-size: 0.95rem; font-weight: 600;
+  letter-spacing: 0.42em; text-indent: 0.42em; text-transform: uppercase;
+  animation: openingName 1.55s ease both;
+}
+@keyframes openingMark {
+  0% { opacity: 0; transform: scale(0.9); }
+  45% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes openingName {
+  0%, 30% { opacity: 0; transform: translateY(8px); }
+  75%, 100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes openingOut {
+  to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.native-ios.opening #openingOverlay { animation: openingOut 0.25s ease 0.35s both; }
+  .opening-mark, .opening-name { animation: none; }
+}
+
+/* Native iOS: ONE fixed screen. No page scroll/bounce ever;
+   the stage flex-shrinks so header, headline, input, button,
+   back links, counters and footer always fit (16 Plus and
+   smaller). Keyboard overlays (plugin resize:none + scroll
+   disabled); .keyboard-open shrinks the stage and steps the
+   counters/footer aside so input + submit stay visible with
+   the header pinned clear of the status bar. */
+html.native-ios, html.native-ios body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html.native-ios body {
+  height: 100dvh;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+}
+html.native-ios .stage {
+  flex: 1 1 auto; min-height: 0;
+  padding-top: 2px; padding-bottom: 6px;
+}
+html.native-ios .card {
+  display: flex; flex-direction: column;
+  height: 100%; max-height: 100%;
+  margin: 0 auto; padding-top: 4px; padding-bottom: 0;
+}
+html.native-ios .stage-area {
+  flex: 1 1 auto; min-height: 140px;
+  transition: min-height 0.35s ease;
+}
+html.native-ios .eyebrow { margin-bottom: 6px; }
+html.native-ios h1 { margin-bottom: 0; }
+html.native-ios #worryForm { margin-top: 10px; flex: none; }
+html.native-ios .hint { margin-top: 8px; flex: none; }
+html.native-ios .mode-row { flex: none; }
+html.native-ios .closing { margin-top: 8px; flex: none; }
+html.native-ios .stats {
+  margin-top: 10px; padding-top: 10px; flex: none;
+}
+html.native-ios .release-message { margin-top: 6px; flex: none; }
+html.native-ios .site-footer {
+  flex: none;
+  padding-top: 6px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
+html.native-ios .site-footer p { margin: 2px 0; }
+/* Home choices sit in the flexible stage instead of the old
+   fixed -124px lift that pushed the footer off-screen. */
+html.native-ios body.choosing .choice-row {
+  top: 0; margin-top: 6px; margin-bottom: 10px; flex: none;
+}
+/* Sound: bigger, unmissable first-tap target above everything. */
+html.native-ios .site-header { z-index: 60; }
+html.native-ios #soundToggle {
+  min-height: 48px; padding: 12px 18px; position: relative; z-index: 61;
+}
+/* Keyboard open: shrink stage, step counters/footer aside,
+   keep headline + input + submit + back links visible. */
+html.native-ios.keyboard-open .stage-area { min-height: 96px; }
+html.native-ios.keyboard-open .stats,
+html.native-ios.keyboard-open .release-message,
+html.native-ios.keyboard-open .closing,
+html.native-ios.keyboard-open .site-footer {
+  display: none;
+}
+html.native-ios.keyboard-open .card { justify-content: flex-start; }
+@media (max-height: 700px) {
+  html.native-ios .stage-area { min-height: 110px; }
+  html.native-ios .stats { margin-top: 6px; padding-top: 8px; }
+  html.native-ios .stat-num { font-size: 1.3rem; }
+}
+
+/* ---- v5 (2026-12-29): 60fps.design-inspired motion polish ----
+   Free-tier pattern study only (spring physics, stagger, morph,
+   blur/fade/reveal, shared-element continuity, press states,
+   splash/logo, success/empty states) — no assets/branding/content
+   copied, no paid PRO/MCP dependence. Palette/design/words/ritual
+   unchanged. Transform/opacity only, except a one-image blur on
+   the opening mark. Revert: delete this block + v5 app/native/core
+   additions. */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.35, 0.64, 1);
+  --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --gold-glow: rgba(232, 184, 119, 0.45);
+}
+/* Press states (Tap/Button pattern): every tappable surface now
+   answers the finger. Spring only on release, small scale only. */
+.choice-btn, .finale-btn, .ready-btn, .skip-btn, .ghost-btn,
+.release-btn, .mode-link, .footer-link {
+  transition: transform 0.22s var(--ease-spring),
+    border-color 0.25s ease, background-color 0.25s ease,
+    color 0.25s ease, opacity 0.25s ease, box-shadow 0.3s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.choice-btn:active, .finale-btn:active, .ready-btn:active { transform: scale(0.97); }
+.release-btn:active { transform: scale(0.98); }
+.ghost-btn:active, .skip-btn:active { transform: scale(0.94); }
+.mode-link:active, .footer-link:active { transform: scale(0.96); opacity: 0.75; }
+.choice-btn:active { border-color: rgba(255,255,255,0.8); }
+/* Hover only where hover exists — no sticky iOS hover after tap. */
+@media (hover: none) {
+  .choice-btn:hover, .ghost-btn:hover, .release-btn:hover,
+  .ready-btn:hover, .finale-btn:hover, .mode-link:hover,
+  .footer-link:hover, .skip-btn:hover { transform: none; }
+}
+/* Stagger: home choices arrive one after the other (Sequence),
+   heading first. Row container stays static (layout untouched). */
+body.choosing .choice-row { animation: none; }
+body.choosing .eyebrow { animation: voidEnter 0.7s var(--ease-out) both; }
+body.choosing h1 { animation: voidEnter 0.7s var(--ease-out) 0.07s both; }
+body.choosing .choice-btn { animation: choiceIn 0.85s var(--ease-out) both; }
+body.choosing #chooseRelease { animation-delay: 0.16s; }
+body.choosing #chooseManifest { animation-delay: 0.26s; }
+body.choice-leaving .choice-btn { animation: none; }
+/* Opening handoff: home stagger waits for the logo overlay. */
+html.native-ios.opening body.choosing .eyebrow,
+html.native-ios.opening body.choosing h1,
+html.native-ios.opening body.choosing .choice-btn {
+  animation-delay: 1.35s;
+}
+html.native-ios.opening body.choosing h1 { animation-delay: 1.42s; }
+html.native-ios.opening body.choosing #chooseRelease { animation-delay: 1.51s; }
+html.native-ios.opening body.choosing #chooseManifest { animation-delay: 1.61s; }
+/* v6: one clock — CSS opening/stagger stay paused until
+   native.js adds .opening-live at first paint + splash hide. */
+html.native-ios.opening-live #openingOverlay,
+html.native-ios.opening-live .opening-mark,
+html.native-ios.opening-live .opening-name,
+html.native-ios.opening-live body.choosing .eyebrow,
+html.native-ios.opening-live body.choosing h1,
+html.native-ios.opening-live body.choosing .choice-btn {
+  animation-play-state: running;
+}
+/* Splash/logo morph: mark de-blurs as it settles (single image). */
+@keyframes openingMarkV5 {
+  0% { opacity: 0; transform: scale(0.92); filter: blur(14px); }
+  45% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+.opening-mark { animation: openingMarkV5 1.55s var(--ease-out) both; }
+/* Entering a mode: ordered stagger eyebrow -> h1 -> form -> hint
+   -> mode -> stats, gentle rise (shared-element continuity is
+   the border/word flight above it). */
+@keyframes voidEnterRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+body.entering-mode .eyebrow, body.entering-mode h1,
+body.entering-mode #worryForm, body.entering-mode .hint,
+body.entering-mode .mode-row, body.entering-mode .stats,
+body.entering-mode .release-message {
+  animation: voidEnterRise 0.55s var(--ease-out) both;
+}
+body.entering-mode .eyebrow { animation-delay: 0s; }
+body.entering-mode h1 { animation-delay: 0.05s; }
+body.entering-mode #worryForm { animation-delay: 0.1s; }
+body.entering-mode .hint { animation-delay: 0.16s; }
+body.entering-mode .mode-row { animation-delay: 0.21s; }
+body.entering-mode .stats, body.entering-mode .release-message { animation-delay: 0.26s; }
+/* Input focus glow + ready-to-send state (Typing/Feedback):
+   border warms to gold when words are present. */
+#worryInput {
+  transition: border-color 0.3s ease, box-shadow 0.35s ease,
+    background-color 0.3s ease;
+}
+#worryInput:focus {
+  border-color: rgba(232, 184, 119, 0.65);
+  box-shadow: 0 0 0 3px rgba(232, 184, 119, 0.12),
+    0 0 26px rgba(232, 184, 119, 0.14);
+  outline: none;
+}
+body.has-text .release-btn {
+  box-shadow: 0 0 24px var(--gold-glow);
+}
+body.has-text #worryInput { border-color: rgba(232, 184, 119, 0.5); }
+/* Validation: soft gold pulse ring once — no shake (calm tone). */
+@keyframes validationPulse {
+  0% { box-shadow: 0 0 0 0 rgba(232,184,119,0.55); }
+  100% { box-shadow: 0 0 0 12px rgba(232,184,119,0); }
+}
+#worryInput.validation-pulse { animation: validationPulse 0.7s var(--ease-out) 1; }
+.hint.validation { animation: voidEnter 0.25s var(--ease-out) both; }
+/* Sound toggle morph: waves breathe in/out, icon settles. */
+.ghost-btn .sound-waves {
+  transition: opacity 0.35s ease, transform 0.45s var(--ease-spring);
+  transform-origin: 8px 12px;
+}
+.ghost-btn[aria-pressed="false"] .sound-waves {
+  opacity: 0.18; transform: scale(0.82);
+}
+.ghost-btn[aria-pressed="true"] .sound-waves {
+  opacity: 1; transform: scale(1);
+}
+#soundLabel { transition: opacity 0.25s ease; }
+/* Brand mark: slow idle pulse (Pulse/Orbit idle pattern). */
+@keyframes brandPulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.09); opacity: 1; }
+}
+.brand-mark { animation: brandPulse 4.8s ease-in-out infinite; }
+/* Ready gate stagger: line first, button follows; no compounding. */
+.breathe-pause { animation: breathePauseIn 1.0s var(--ease-out) both; }
+.ready-btn { animation: breathePauseIn 0.9s var(--ease-out) 0.16s both; }
+/* Lungs arrive with a soft rise (Ready -> breathing crossfade
+   is driven in app.js WAAPI on the wrap's children). */
+.breath-label, .breath-cycle { transition: opacity 0.4s ease; }
+/* Skip rises in; progress hairline gets a quiet gold glow. */
+@keyframes skipInV5 {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 0.85; transform: translateY(0) scale(1); }
+}
+.skip-btn { animation: skipInV5 0.7s var(--ease-out) 1.4s both; }
+.ritual-progress span { box-shadow: 0 0 8px var(--gold-glow); }
+/* Finale actions stagger per button; container gate unchanged
+   (JS .ready moved to 3.3s to match the last button). */
+@keyframes finaleBtnIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.finale-actions .finale-btn {
+  animation: finaleBtnIn 0.65s var(--ease-out) both;
+}
+.finale-actions .finale-btn:nth-child(1) { animation-delay: 3.0s; }
+.finale-actions .finale-btn:nth-child(2) { animation-delay: 3.1s; }
+.finale-actions .finale-btn:nth-child(3) { animation-delay: 3.2s; }
+/* Counter tick: numbers are tabular already; pulse is WAAPI. */
+.stat-num { display: inline-block; }
+/* Finale exit crossfade (app.js adds .finale-leaving). */
+.reveal-finale { transition: opacity 0.32s ease; }
+.reveal-finale.finale-leaving { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .choice-btn, .finale-btn, .ready-btn, .skip-btn, .ghost-btn,
+  .release-btn, .mode-link, .footer-link, #worryInput,
+  .ghost-btn .sound-waves, .mode-row, .reveal-finale,
+  .breath-label, .breath-cycle { transition: none; }
+  .choice-btn:active, .finale-btn:active, .ready-btn:active,
+  .release-btn:active, .ghost-btn:active, .skip-btn:active,
+  .mode-link:active, .footer-link:active { transform: none; }
+  body.choosing .eyebrow, body.choosing h1,
+  body.choosing .choice-btn, .brand-mark, .opening-mark,
+  .finale-actions .finale-btn, #worryInput.validation-pulse,
+  .hint.validation { animation: none; }
+  .finale-actions .finale-btn { opacity: 1; }
+  html.native-ios .stage-area { transition: none; }
+}
+
+/* v7 audit fixes: reduced-motion Skip/finale must not be
+   invisible-but-tappable; stray taps cannot leave via footer
+   mid-ritual. */
+@media (prefers-reduced-motion: reduce) {
+  .skip-btn, .finale-actions, .finale-actions .finale-btn { animation: none; }
+  .skip-btn { opacity: 0.85; }
+  .finale-actions { opacity: 1; }
+}
+body.ritual-active .site-footer,
+body.breathing-focus .site-footer,
+body.reveal-finale .site-footer { pointer-events: none; }
+
+/* ---- v8 FINAL fix-all (2026-12-29, owner collected list) ---- */
+/* Fixed ritual screen: no double-tap/pinch zoom drift. Privacy
+   page keeps normal viewport + pan-y scroll (below). */
+body { touch-action: manipulation; }
+button, a, input { touch-action: manipulation; }
+.site-footer {
+  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+}
+html.native-ios .site-footer {
+  padding-top: 4px;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+}
+html.native-ios .site-footer p { margin: 1px 0; }
+.credit { margin-bottom: 2px; }
+
+/* Sound segmented toggle: speaker + Sound + [On|Off], glider. */
+.sound-toggle {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 48px; color: var(--muted); flex: none;
+  position: relative; z-index: 61;
+}
+.sound-toggle #soundIcon { flex: none; }
+.sound-toggle .sound-waves { opacity: 0.18; transition: opacity 0.16s ease; }
+.sound-toggle .sound-slash { opacity: 1; transition: opacity 0.16s ease; }
+.sound-toggle.is-on { color: #e8b877; }
+.sound-toggle.is-on .sound-waves { opacity: 1; }
+.sound-toggle.is-on .sound-slash { opacity: 0; }
+.sound-word { font-size: 0.88rem; }
+.sound-segments {
+  position: relative; display: inline-flex; padding: 3px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--line-strong); border-radius: 999px;
+}
+.sound-glider {
+  position: absolute; top: 3px; left: 3px;
+  width: 46px; height: calc(100% - 6px); border-radius: 999px;
+  background: #f5f5f5;
+  transform: translateX(46px);
+  transition: transform 220ms cubic-bezier(0.32,0.72,0,1),
+    background-color 160ms ease;
+  pointer-events: none;
+}
+.sound-toggle.is-on .sound-glider {
+  background: #e8b877; transform: translateX(0);
+}
+.sound-seg {
+  position: relative; z-index: 1; width: 46px; min-height: 38px;
+  border: 0; border-radius: 999px; background: transparent;
+  color: #bdbdbd; font: inherit; font-size: 0.86rem; font-weight: 600;
+  cursor: pointer; padding: 0;
+  transition: color 160ms ease, transform 100ms ease;
+}
+.sound-seg[aria-checked="true"] { color: #000; }
+.sound-seg:active { transform: scale(0.97); }
+.sound-seg:focus-visible { outline: 2px solid #e8b877; outline-offset: 2px; }
+@media (max-width: 520px) {
+  .sound-word { display: none; }
+  .brand { letter-spacing: 0.08em; }
+}
+
+/* Skip: bottom-center, clear of footer + home indicator. */
+.skip-btn {
+  left: 50%; right: auto;
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  animation: skipInV8 0.7s var(--ease-out) 1.4s both;
+}
+@keyframes skipInV8 {
+  from { opacity: 0; transform: translate(-50%, 10px) scale(0.96); }
+  to { opacity: 0.85; transform: translate(-50%, 0) scale(1); }
+}
+.skip-btn:active { transform: translateX(-50%) scale(0.94); }
+
+/* Ready gate + finale: true screen center, headline gone. */
+.breathe-pause {
+  position: fixed; inset: 0; z-index: 25;
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 26px; padding: 24px;
+  text-align: center;
+}
+.breathe-pause[hidden] { display: none; }
+body.breathing-focus .eyebrow, body.breathing-focus h1,
+body.reveal-finale .eyebrow, body.reveal-finale h1,
+body.ritual-active .eyebrow, body.ritual-active h1 {
+  visibility: hidden;
+}
+.reveal-finale {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 34px;
+  padding: calc(24px + env(safe-area-inset-top, 0px))
+    calc(24px + env(safe-area-inset-right, 0px))
+    calc(24px + env(safe-area-inset-bottom, 0px))
+    calc(24px + env(safe-area-inset-left, 0px));
+}
+.reveal-finale[hidden] { display: none; }
+.reveal-finale-line, .star-writing { order: 1; flex: none; }
+.finale-actions {
+  order: 2; position: static; left: auto; bottom: auto;
+  transform: none; flex: none;
+}
+
+/* Breathing letter reveal (gradient carried per letter). */
+.reveal-letter { display: inline-block; opacity: 0; will-change: opacity; }
+.vl-M1 .reveal-word:first-child .reveal-letter,
+.vl-R1 .reveal-word:nth-child(3) .reveal-letter,
+.vl-M5 .reveal-letter, .vl-R4 .reveal-letter {
+  background: linear-gradient(180deg, #fffdf4, #f3d9a4 72%, #d99a3e);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* Privacy & Disclaimer: always scrollable, back always visible. */
+html:has(body.legal-page), body.legal-page {
+  height: auto; overflow-y: auto; overscroll-behavior-y: auto;
+}
+body.legal-page {
+  position: static; min-height: 100dvh; touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+html.native-ios.legal-native, html.native-ios.legal-native body {
+  height: auto; overflow-y: auto;
+}
+html.native-ios.legal-native body {
+  position: static; inset: auto; padding-top: 0;
+}
+body.legal-page .site-header {
+  position: sticky; top: 0; z-index: 60;
+  background: rgba(0,0,0,0.92);
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+}
+body.legal-page .stage { display: block; padding-bottom: 96px; }
+body.legal-page .card { height: auto; max-height: none; margin: 0 auto; }
+.legal-top-back, .legal-fixed-back {
+  color: var(--ink); text-decoration: none; font-weight: 600;
+  min-height: 44px; display: inline-flex; align-items: center;
+}
+.legal-fixed-back {
+  position: fixed; left: 50%; z-index: 70;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%); white-space: nowrap;
+  padding: 10px 22px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.4);
+  background: rgba(10,10,10,0.88);
+  box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+}
+.legal-fixed-back:focus-visible, .legal-top-back:focus-visible {
+  outline: 2px solid #fff; outline-offset: 2px;
+}
+
+/* Landscape: auto-fit, no overlap. Compact chrome, row form,
+   counters/footer one line, choices side by side. */
+@media (orientation: landscape) and (max-height: 560px) {
+  html.native-ios body { padding-top: calc(54px + env(safe-area-inset-top, 0px)); }
+  .site-header {
+    padding-top: calc(6px + env(safe-area-inset-top, 0px));
+    padding-bottom: 2px; flex-wrap: nowrap;
+  }
+  .brand { min-height: 40px; }
+  .sound-toggle { min-height: 44px; }
+  html.native-ios .stage { padding-top: 0; padding-bottom: 2px; }
+  html.native-ios .card { padding-top: 0; }
+  .eyebrow { font-size: 0.62rem; margin-bottom: 2px; }
+  h1 { font-size: clamp(1.15rem, 3.4vw, 1.55rem); }
+  html.native-ios .stage-area { min-height: 72px; margin: 0; }
+  #worryForm { flex-direction: row; margin-top: 6px; }
+  #worryInput, .release-btn { min-height: 46px; }
+  .release-btn { width: auto; }
+  .hint { display: none; }
+  .mode-row { margin: 0 0 -34px; }
+  .mode-link { min-height: 38px; padding-top: 6px; padding-bottom: 6px; }
+  .closing { display: none; }
+  .stats { margin-top: 4px; padding-top: 6px; gap: 36px; }
+  .stat-num { font-size: 1.05rem; }
+  .release-message { display: none; }
+  .site-footer {
+    display: flex; justify-content: center; align-items: center;
+    gap: 18px; padding-top: 2px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  .site-footer p { margin: 0; }
+  .footer-link { padding: 8px 4px; margin: -8px -2px; }
+  body.choosing .choice-row {
+    flex-direction: row; width: min(620px, 94vw);
+    margin-top: 4px; margin-bottom: 4px;
+  }
+  .choice-btn { min-height: 58px; flex: 1; }
+  .breath-lungs { width: min(170px, 34vh); }
+  .breath-wrap:has(.breath-reveal:not([hidden])) { transform: none; }
+  .breath-wrap:has(.breath-reveal:not([hidden])) .breath-lungs {
+    width: min(150px, 32vh); margin-bottom: 18px;
+  }
+  .skip-btn { bottom: calc(54px + env(safe-area-inset-bottom, 0px)); }
+  .reveal-finale { gap: 20px; }
+  .star-writing { width: min(72vw, 520px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sound-glider, .sound-seg, .sound-toggle .sound-waves,
+  .sound-toggle .sound-slash { transition: none; }
+  .skip-btn { animation: none; opacity: 0.85; }
+}
+
+/* ---- v9 (2026-12-29 owner v8 feedback) ---- */
+/* 1 Opening: brighter mark expands from inside/center to whole
+   screen, then home. No blur (picture-like + repaint); scale +
+   opacity on compositor, asset brightened. Total ~1.7s. */
+html.native-ios.opening #openingOverlay {
+  animation: openingOut 0.35s ease 1.35s both;
+}
+.opening-mark {
+  width: min(88vw, 430px);
+  filter: brightness(1.18) saturate(1.12);
+  animation: openingExpandV9 1.45s cubic-bezier(0.22,1,0.36,1) both;
+  will-change: transform, opacity;
+}
+@keyframes openingExpandV9 {
+  0% { opacity: 0; transform: scale(0.42); }
+  35% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1.22); }
+}
+.opening-name { animation-duration: 1.3s; }
+html.native-ios.opening body.choosing .eyebrow { animation-delay: 1.12s; }
+html.native-ios.opening body.choosing h1 { animation-delay: 1.19s; }
+html.native-ios.opening body.choosing #chooseRelease { animation-delay: 1.28s; }
+html.native-ios.opening body.choosing #chooseManifest { animation-delay: 1.38s; }
+
+/* 2 Sound toggle a little more right. */
+html.native-ios .site-header {
+  padding-right: calc(10px + env(safe-area-inset-right, 0px));
+}
+.header-actions { margin-right: -4px; }
+
+/* 3 Footer: clear gap Disclaimer / Built by. */
+.site-footer p { margin: 0; }
+.site-footer .credit { margin-top: 12px; }
+html.native-ios .site-footer p { margin: 0; }
+html.native-ios .site-footer .credit { margin-top: 12px; }
+
+/* 4 Entry transition smoother: longer continuous rise, tighter
+   stagger, compositor hints. */
+body.entering-mode .eyebrow, body.entering-mode h1,
+body.entering-mode #worryForm, body.entering-mode .hint,
+body.entering-mode .mode-row, body.entering-mode .stats,
+body.entering-mode .release-message {
+  animation: voidEnterRiseV9 0.8s cubic-bezier(0.22,1,0.36,1) both;
+  will-change: transform, opacity;
+}
+@keyframes voidEnterRiseV9 {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+body.entering-mode .eyebrow { animation-delay: 0s; }
+body.entering-mode h1 { animation-delay: 0.04s; }
+body.entering-mode #worryForm { animation-delay: 0.08s; }
+body.entering-mode .hint { animation-delay: 0.12s; }
+body.entering-mode .mode-row { animation-delay: 0.16s; }
+body.entering-mode .stats, body.entering-mode .release-message { animation-delay: 0.2s; }
+
+/* 7 Finale/breathing/ready: form+hint+headline fully gone. */
+body.reveal-finale #worryForm, body.reveal-finale .hint,
+body.reveal-finale .mode-row, body.reveal-finale .stats,
+body.reveal-finale .release-message, body.reveal-finale .closing,
+body.breathing-focus #worryForm, body.breathing-focus .hint,
+body:has(#breathePause:not([hidden])) #worryForm,
+body:has(#breathePause:not([hidden])) .hint,
+body:has(#breathePause:not([hidden])) .mode-row,
+body:has(#breathePause:not([hidden])) .stats,
+body:has(#breathePause:not([hidden])) .release-message,
+body:has(#breathePause:not([hidden])) .eyebrow,
+body:has(#breathePause:not([hidden])) h1 {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* 8 Disclaimer: own inner scroller (body fixed / WKWebView lock
+   cannot trap it), smooth fade/slide in + out both ways. */
+body { transition: opacity 0.26s ease; }
+body.page-leaving { opacity: 0; }
+.legal-scroll {
+  position: fixed; inset: 0; z-index: 1;
+  overflow-y: auto; overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  animation: legalInV9 0.45s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes legalInV9 {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+body.legal-page { transition: opacity 0.3s ease, transform 0.3s ease; }
+body.legal-leaving { opacity: 0; transform: translateY(10px); }
+body.legal-page .site-header { position: sticky; top: 0; }
+body.legal-page .stage { padding-bottom: 40px; }
+body.legal-page .site-footer { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+@media (prefers-reduced-motion: reduce) {
+  .opening-mark { animation: none; }
+  body.entering-mode .eyebrow, body.entering-mode h1,
+  body.entering-mode #worryForm, body.entering-mode .hint,
+  body.entering-mode .mode-row, body.entering-mode .stats,
+  body.entering-mode .release-message { animation: none; }
+  .legal-scroll { animation: none; }
+  body, body.legal-page { transition: none; }
+}
+
+/* ---- v10 Privacy & Disclaimer: one static page, no scroll ---- */
+html:has(body.legal-static), body.legal-static {
+  height: 100dvh; overflow: hidden; overscroll-behavior: none;
+}
+body.legal-static {
+  position: fixed; inset: 0; min-height: 0;
+  touch-action: manipulation;
+  background:
+    radial-gradient(circle at 50% -8%, rgba(232,184,119,0.14), transparent 42%),
+    #000;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+body.legal-static.legal-leaving { opacity: 0; transform: translateY(10px); }
+.legal-static-shell {
+  height: 100dvh; width: min(680px, 100%); margin: 0 auto;
+  display: flex; flex-direction: column;
+  padding: calc(10px + env(safe-area-inset-top, 0px))
+    calc(18px + env(safe-area-inset-right, 0px))
+    calc(12px + env(safe-area-inset-bottom, 0px))
+    calc(18px + env(safe-area-inset-left, 0px));
+  animation: legalStaticInV10 0.45s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes legalStaticInV10 {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.legal-static-head { flex: none; text-align: center; }
+.legal-brand {
+  margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px;
+  color: var(--muted); font-size: 0.72rem; font-weight: 600;
+  letter-spacing: 0.24em; text-transform: uppercase;
+}
+.legal-brand .brand-mark { width: 15px; height: 15px; }
+.legal-eyebrow {
+  margin: 8px 0 2px; color: #e8b877; font-size: 0.68rem; font-weight: 700;
+  letter-spacing: 0.28em; text-transform: uppercase;
+}
+.legal-static-head h1 {
+  margin: 0; font-size: clamp(1.45rem, 6vw, 2rem); line-height: 1.08; font-weight: 300;
+}
+.legal-date { margin: 3px 0 0; color: var(--faint); font-size: 0.78rem; }
+.legal-static-grid {
+  flex: 1; min-height: 0; display: grid; align-content: center;
+  grid-template-columns: 1fr; gap: 9px; padding: 10px 0 8px;
+}
+.legal-block {
+  border: 1px solid rgba(255,255,255,0.13); border-radius: 16px;
+  background: rgba(255,255,255,0.035); padding: 9px 13px;
+}
+.legal-block h2 {
+  margin: 0 0 3px; color: #e8b877; font-size: 0.78rem; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase;
+}
+.legal-block p {
+  margin: 0; color: #dedede; font-size: 0.8125rem; line-height: 1.36;
+}
+.legal-block p + p { margin-top: 5px; }
+.legal-block strong { color: #fff; }
+.legal-contact {
+  flex: none; margin: 0 0 9px; text-align: center;
+  color: var(--muted); font-size: 0.78rem; line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.legal-contact a { color: #fff; }
+.legal-back-button {
+  flex: none; align-self: center; min-height: 48px;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 11px 26px; border-radius: 999px;
+  border: 1px solid rgba(232,184,119,0.65);
+  background: rgba(232,184,119,0.12); color: #fff;
+  font-weight: 650; text-decoration: none;
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+.legal-back-button:active { transform: scale(0.97); background: rgba(232,184,119,0.22); }
+.legal-back-button:focus-visible, .legal-contact a:focus-visible {
+  outline: 2px solid #e8b877; outline-offset: 3px;
+}
+/* Roomier phones: use the space, keep one screen. */
+@media (min-height: 820px) and (orientation: portrait) {
+  .legal-static-shell { padding-top: calc(22px + env(safe-area-inset-top, 0px)); }
+  .legal-static-grid { gap: 13px; padding: 16px 0 12px; }
+  .legal-block { padding: 14px 17px; border-radius: 19px; }
+  .legal-block p { font-size: 0.94rem; line-height: 1.48; }
+  .legal-block h2 { font-size: 0.84rem; margin-bottom: 5px; }
+  .legal-contact { font-size: 0.86rem; margin-bottom: 13px; }
+}
+/* Landscape: two columns, everything still visible. */
+@media (orientation: landscape) {
+  .legal-static-shell {
+    width: min(980px, 100%);
+    padding-top: calc(6px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  .legal-static-head {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    column-gap: 16px; text-align: left;
+  }
+  .legal-brand { justify-content: flex-start; }
+  .legal-eyebrow { display: none; }
+  .legal-static-head h1 { font-size: 1.35rem; text-align: center; white-space: nowrap; }
+  .legal-date { margin: 0; text-align: right; }
+  .legal-static-grid {
+    grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 0 6px;
+  }
+  .legal-block { padding: 8px 12px; border-radius: 14px; }
+  .legal-block p { font-size: 0.8125rem; line-height: 1.32; }
+  .legal-contact { margin-bottom: 6px; font-size: 0.76rem; }
+  .legal-back-button { min-height: 44px; padding: 8px 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .legal-static-shell { animation: none; }
+  body.legal-static, .legal-back-button { transition: none; }
+}
+
+/* v10 native lock: beat v8/v9 legal scroll rules, no scroll. */
+html.native-ios.legal-native body.legal-static {
+  position: fixed; inset: 0; height: 100dvh; padding: 0;
+  overflow: hidden; touch-action: manipulation;
+}
+@media (max-height: 720px) and (orientation: portrait) {
+  .legal-static-shell { padding-top: calc(7px + env(safe-area-inset-top, 0px)); }
+  .legal-eyebrow { margin-top: 5px; }
+  .legal-static-head h1 { font-size: 1.38rem; }
+  .legal-static-grid { gap: 7px; padding: 7px 0 6px; }
+  .legal-block { padding: 7px 12px; border-radius: 14px; }
+  .legal-block p { line-height: 1.3; }
+  .legal-contact { margin-bottom: 6px; }
+  .legal-back-button { min-height: 46px; padding: 9px 24px; }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  .legal-block { padding: 6px 11px; }
+  .legal-block p { font-size: 0.78rem; line-height: 1.27; }
+  .legal-block h2 { margin-bottom: 2px; }
+  .legal-static-grid { gap: 6px; padding: 6px 0 5px; }
+  .legal-static-head h1 { font-size: 1.22rem; }
+}
+
+/* v11 simple storage list */
+.legal-store-list {
+  margin: 0 0 5px; padding-left: 1.25rem;
+  color: #dedede; font-size: 0.8125rem; line-height: 1.36;
+}
+.legal-store-list li + li { margin-top: 2px; }
+@media (min-height: 820px) and (orientation: portrait) {
+  .legal-store-list { font-size: 0.94rem; line-height: 1.48; }
+}
+@media (orientation: landscape) {
+  .legal-store-list { font-size: 0.8125rem; line-height: 1.32; }
+}
+@media (max-height: 720px) and (orientation: portrait) {
+  .legal-store-list { line-height: 1.3; }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  .legal-store-list { font-size: 0.78rem; line-height: 1.27; }
+}
+@media (max-height: 720px) and (orientation: portrait) {
+  .legal-block p, .legal-store-list { font-size: 0.78rem; line-height: 1.27; }
+  .legal-block { padding: 6px 11px; }
+  .legal-static-grid { gap: 6px; padding: 6px 0 5px; }
+}
+
+/* v12 approved matter: slightly longer copy, keep one screen */
+@media (min-height: 820px) and (orientation: portrait) {
+  .legal-static-grid { gap: 11px; padding: 13px 0 10px; }
+  .legal-block { padding: 12px 16px; }
+  .legal-block p, .legal-store-list { font-size: 0.9rem; line-height: 1.42; }
+}
+@media (max-height: 720px) and (orientation: portrait) {
+  .legal-block p, .legal-store-list { font-size: 0.76rem; line-height: 1.24; }
+  .legal-block { padding: 5px 11px; }
+  .legal-static-grid { gap: 5px; padding: 5px 0 4px; }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  .legal-block p, .legal-store-list { font-size: 0.76rem; line-height: 1.24; }
+  .legal-block { padding: 5px 10px; }
+  .legal-static-grid { gap: 5px; padding: 5px 0 4px; }
+}
+/* v12 fit guard: roomier type only on tall phones (>=900px);
+   760-899px portrait uses base 13px so 390x844 fits one screen. */
+@media (min-height: 820px) and (max-height: 899px) and (orientation: portrait) {
+  .legal-static-shell { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+  .legal-static-grid { gap: 9px; padding: 10px 0 8px; }
+  .legal-block { padding: 9px 13px; border-radius: 16px; }
+  .legal-block p, .legal-store-list { font-size: 0.8125rem; line-height: 1.36; }
+  .legal-block h2 { font-size: 0.78rem; margin-bottom: 3px; }
+  .legal-contact { font-size: 0.78rem; margin-bottom: 9px; }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  .legal-static-shell { padding-top: calc(4px + env(safe-area-inset-top, 0px)); padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .legal-block h2 { margin-bottom: 1px; }
+  .legal-store-list { margin-bottom: 3px; }
+  .legal-contact { margin-bottom: 4px; }
+  .legal-back-button { min-height: 44px; }
+}
+
+/* ---- v13 transitions polish (2026-12-29 owner: top change +
+   work on transitions; disclaimer matter exact, untouched) ----
+   One motion language everywhere: transform/opacity only,
+   ease-out cubic-bezier(0.22,1,0.36,1) for entrances,
+   ease-in-out cubic-bezier(0.65,0,0.35,1) for exits/crossfades.
+   No layout-property or filter animation. Revert: delete block. */
+
+/* Top header: brand left, Sound far right, balanced safe-area
+   padding both sides (was 10px right + -4px margin = toggle
+   crowded the edge / status icons). */
+html.native-ios .site-header {
+  padding-left: calc(14px + env(safe-area-inset-left, 0px));
+  padding-right: calc(14px + env(safe-area-inset-right, 0px));
+  padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  padding-bottom: 6px;
+  flex-wrap: nowrap;
+}
+.site-header .brand { min-height: 48px; margin-right: auto; }
+.header-actions { margin-right: 0; margin-left: auto; justify-content: flex-end; flex-wrap: nowrap; }
+.sound-toggle { margin-left: auto; }
+@media (orientation: landscape) and (max-height: 560px) {
+  html.native-ios .site-header {
+    padding-left: calc(14px + env(safe-area-inset-left, 0px));
+    padding-right: calc(14px + env(safe-area-inset-right, 0px));
+    padding-top: calc(4px + env(safe-area-inset-top, 0px));
+  }
+  .site-header .brand { min-height: 44px; }
+}
+
+/* Opening: logo expands center->whole screen and keeps growing
+   as overlay crossfades into home (overlap, no dead frame).
+   Overlay out 0.55s ease-in-out from 1.2s (gone 1.75s, matches
+   native removal); home stagger starts under the fade. */
+html.native-ios.opening #openingOverlay {
+  animation: openingOutV13 0.55s var(--ease-inout) 1.2s both;
+  will-change: opacity;
+}
+@keyframes openingOutV13 {
+  from { opacity: 1; }
+  to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+.opening-mark {
+  animation: openingExpandV13 1.75s var(--ease-out) both;
+}
+@keyframes openingExpandV13 {
+  0% { opacity: 0; transform: scale(0.42); }
+  30% { opacity: 1; }
+  80% { opacity: 1; transform: scale(1.16); }
+  100% { opacity: 0.9; transform: scale(1.26); }
+}
+.opening-name { animation: openingNameV13 1.75s var(--ease-out) both; }
+@keyframes openingNameV13 {
+  0%, 22% { opacity: 0; transform: translateY(10px); }
+  55%, 82% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+html.native-ios.opening body.choosing .eyebrow { animation-delay: 1.08s; }
+html.native-ios.opening body.choosing h1 { animation-delay: 1.15s; }
+html.native-ios.opening body.choosing #chooseRelease { animation-delay: 1.24s; }
+html.native-ios.opening body.choosing #chooseManifest { animation-delay: 1.33s; }
+
+/* Home stagger + choice press: same ease, slightly longer glide. */
+body.choosing .eyebrow, body.choosing h1 { animation-duration: 0.75s; }
+body.choosing .choice-btn { animation-duration: 0.85s; will-change: transform, opacity; }
+
+/* Entry into Release/Manifest: continuous rise, tighter overlap
+   with border-grow + blur->sharp (all ease-out, transform/opacity). */
+body.entering-mode .eyebrow, body.entering-mode h1,
+body.entering-mode #worryForm, body.entering-mode .hint,
+body.entering-mode .mode-row, body.entering-mode .stats,
+body.entering-mode .release-message {
+  animation-duration: 0.85s;
+}
+
+/* Submit -> ritual: form/hint/headline/counters fade out over
+   0.45s instead of visibility hard-cut; visibility flips only
+   after fade (delay), returns instantly when ritual ends. */
+.eyebrow, h1, #worryForm, .hint, .mode-row, .closing,
+.stats, .release-message {
+  transition: opacity 0.45s var(--ease-inout), visibility 0s linear 0s;
+}
+body.ritual-active .eyebrow, body.ritual-active h1,
+body.ritual-active #worryForm, body.ritual-active .hint,
+body.ritual-active .mode-row, body.ritual-active .closing,
+body.ritual-active .stats, body.ritual-active .release-message,
+body.breathing-focus .eyebrow, body.breathing-focus h1,
+body.breathing-focus #worryForm, body.breathing-focus .hint,
+body.reveal-finale .eyebrow, body.reveal-finale h1,
+body.reveal-finale #worryForm, body.reveal-finale .hint,
+body.reveal-finale .mode-row, body.reveal-finale .stats,
+body.reveal-finale .release-message, body.reveal-finale .closing {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.45s var(--ease-inout), visibility 0s linear 0.45s;
+  pointer-events: none;
+}
+
+/* Skip pill + progress: rise/fade ease-out, progress fill glides
+   between 250ms updates (transform only). */
+.skip-btn { animation-duration: 0.8s; will-change: transform, opacity; }
+.ritual-progress span { transition: transform 0.28s linear; }
+
+/* Ready gate: line then button, one continuous ease-out rise. */
+.breathe-pause { animation-duration: 1.0s; will-change: transform, opacity; }
+.ready-btn { animation-duration: 0.9s; animation-delay: 0.14s; }
+
+/* Breathing labels crossfade; lungs fade handled in JS WAAPI. */
+.breath-label, .breath-cycle { transition: opacity 0.45s var(--ease-inout); }
+.breath-wrap { will-change: opacity, transform; }
+
+/* Finale: payoff holds, buttons stagger ease-out; exit is a
+   0.42s ease-in-out crossfade with a small rise (Done/Again/other). */
+.reveal-finale {
+  transition: opacity 0.42s var(--ease-inout), transform 0.42s var(--ease-inout);
+  will-change: opacity, transform;
+}
+.reveal-finale.finale-leaving { opacity: 0; transform: translateY(8px); pointer-events: none; }
+.finale-actions .finale-btn { animation-duration: 0.7s; will-change: transform, opacity; }
+
+/* Disclaimer open/back: opacity-only body crossfade 0.34s
+   ease-in-out both ways (transform on fixed body caused a
+   containing-block jump); shell rises 0.5s ease-out in. */
+body { transition: opacity 0.34s var(--ease-inout); }
+body.page-leaving { opacity: 0; }
+body.legal-static { transition: opacity 0.34s var(--ease-inout); }
+body.legal-static.legal-leaving { opacity: 0; transform: none; }
+.legal-static-shell { animation-duration: 0.5s; will-change: transform, opacity; }
+
+/* Sound glider: 260ms ease-in-out slide, compositor only. */
+.sound-glider {
+  transition: transform 260ms var(--ease-inout), background-color 200ms ease;
+  will-change: transform;
+}
+.sound-seg { transition: color 200ms ease, transform 120ms var(--ease-out); }
+.sound-toggle .sound-waves, .sound-toggle .sound-slash {
+  transition: opacity 200ms ease;
+}
+
+/* Keyboard stage shrink: no min-height layout animation. */
+html.native-ios .stage-area { transition: none; }
+
+/* Back-to-choices crossfade state (JS WAAPI drives the fade;
+   this only blocks stray taps mid-crossfade). */
+body.returning-home .choice-btn, body.returning-home .mode-link {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.native-ios.opening #openingOverlay {
+    animation: openingOutV13 0.2s ease 0.35s both;
+  }
+  .opening-mark, .opening-name { animation: none; }
+  .eyebrow, h1, #worryForm, .hint, .mode-row, .closing,
+  .stats, .release-message, .reveal-finale, .breath-label,
+  .breath-cycle, .sound-glider, .sound-seg,
+  .ritual-progress span { transition: none; }
+  body, body.legal-static { transition: none; }
+  .legal-static-shell, .skip-btn, .breathe-pause, .ready-btn,
+  .finale-actions .finale-btn { animation: none; }
+}
+
+/* v14 Trial 1 opening: warm tap->home target 2-2.5s total.
+   Overlay gone 1.45s after first paint (was 1.75s), home
+   stagger under fade from 0.88s. Fail-safes preserved. */
+html.native-ios.opening #openingOverlay {
+  animation: openingOutV13 0.45s var(--ease-inout) 1.0s both;
+}
+.opening-mark { animation-duration: 1.45s; }
+.opening-name { animation-duration: 1.45s; }
+html.native-ios.opening body.choosing .eyebrow { animation-delay: 0.88s; }
+html.native-ios.opening body.choosing h1 { animation-delay: 0.95s; }
+html.native-ios.opening body.choosing #chooseRelease { animation-delay: 1.04s; }
+html.native-ios.opening body.choosing #chooseManifest { animation-delay: 1.13s; }
+@media (prefers-reduced-motion: reduce) {
+  html.native-ios.opening #openingOverlay {
+    animation: openingOutV13 0.2s ease 0.3s both;
+  }
+}
+
+/* ---- v15 Trial 2 liquid (2026-12-29 owner: transitions,
+   haptics, visuals, toggles — liquid visuals) ----
+   Fluid spring, gentle overshoot only; transform/opacity,
+   border-radius/box-shadow on small surfaces only. No
+   backdrop-filter. Revert: delete this block + v15 JS edits. */
+:root {
+  --ease-liquid: cubic-bezier(0.32, 1.18, 0.36, 1);
+  --ease-flow: cubic-bezier(0.45, 0, 0.2, 1);
+}
+.choice-btn, .finale-btn, .ready-btn, .ghost-btn, .release-btn,
+.mode-link, .footer-link, .legal-back-button {
+  transition: transform 0.34s var(--ease-liquid),
+    border-color 0.3s ease, background-color 0.3s ease,
+    color 0.3s ease, opacity 0.3s ease, box-shadow 0.4s ease,
+    border-radius 0.34s var(--ease-liquid);
+}
+.choice-btn:active, .finale-btn:active, .ready-btn:active {
+  transform: scale(0.975, 0.955); border-radius: 26px;
+}
+.release-btn:active, .legal-back-button:active { transform: scale(0.985, 0.965); }
+.ghost-btn:active { transform: scale(0.96, 0.93); }
+.mode-link:active, .footer-link:active { transform: scale(0.97, 0.95); opacity: 0.8; }
+.skip-btn { transition: transform 0.34s var(--ease-liquid), opacity 0.3s ease; }
+.skip-btn:active { transform: translateX(-50%) scale(0.96, 0.93); }
+.choice-btn { box-shadow: 0 0 0 rgba(232,184,119,0); }
+.choice-btn:active { box-shadow: 0 0 28px rgba(232,184,119,0.18); }
+body.choice-leaving .choice-btn.choice-selected {
+  box-shadow: 0 0 36px rgba(232,184,119,0.22);
+}
+/* Sound glider stretches like liquid then settles (scaleX in
+   the same transform; origin toward travel direction). */
+.sound-glider {
+  transform: translateX(46px) scaleX(1);
+  transform-origin: right center;
+  transition: transform 360ms var(--ease-liquid),
+    background-color 220ms ease;
+}
+.sound-toggle.is-on .sound-glider {
+  transform: translateX(0) scaleX(1); transform-origin: left center;
+}
+.sound-seg { transition: color 200ms ease, transform 180ms var(--ease-liquid); }
+.sound-seg:active { transform: scale(0.94, 0.9); }
+.sound-toggle .sound-waves, .sound-toggle .sound-slash {
+  transition: opacity 220ms ease, transform 320ms var(--ease-liquid);
+}
+/* Input glow flows slowly while focused / holding words. */
+@keyframes liquidGlow {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(232,184,119,0.10), 0 0 18px rgba(232,184,119,0.10); }
+  50% { box-shadow: 0 0 0 4px rgba(232,184,119,0.16), 0 0 32px rgba(232,184,119,0.20); }
+}
+#worryInput:focus, body.has-text #worryInput {
+  animation: liquidGlow 3.2s ease-in-out infinite;
+}
+body.has-text .release-btn { animation: liquidGlow 3.2s ease-in-out infinite; }
+/* Brand mark liquid morph, very slow. */
+@keyframes liquidMark {
+  0%, 100% { transform: scale(1, 1); border-radius: 50%; }
+  33% { transform: scale(1.07, 0.95); border-radius: 46% 54% 52% 48%; }
+  66% { transform: scale(0.96, 1.06); border-radius: 54% 46% 48% 52%; }
+}
+.brand-mark { animation: liquidMark 6.5s ease-in-out infinite; }
+/* Disclaimer: blocks flow in staggered, back fluid fade. */
+.legal-static-shell { animation-timing-function: var(--ease-liquid); }
+.legal-block { animation: voidEnterRise 0.55s var(--ease-liquid) both; }
+.legal-block:nth-child(2) { animation-delay: 0.05s; }
+.legal-block:nth-child(3) { animation-delay: 0.1s; }
+.legal-block:nth-child(4) { animation-delay: 0.15s; }
+body, body.legal-static { transition: opacity 0.36s var(--ease-flow); }
+/* Breathing / finale fluid crossfades. */
+.breath-label, .breath-cycle { transition: opacity 0.55s var(--ease-flow); }
+.reveal-finale {
+  transition: opacity 0.5s var(--ease-flow), transform 0.5s var(--ease-liquid);
+}
+.reveal-finale.finale-leaving { transform: translateY(10px) scale(0.99, 0.985); }
+.breathe-pause, .ready-btn { animation-timing-function: var(--ease-liquid); }
+.finale-actions .finale-btn { animation-timing-function: var(--ease-liquid); }
+.ritual-progress span { transition: transform 0.34s var(--ease-flow); }
+@media (prefers-reduced-motion: reduce) {
+  .choice-btn, .finale-btn, .ready-btn, .ghost-btn, .release-btn,
+  .mode-link, .footer-link, .legal-back-button, .skip-btn,
+  .sound-glider, .sound-seg, .breath-label, .breath-cycle,
+  .reveal-finale, .ritual-progress span { transition: none; }
+  .choice-btn:active, .finale-btn:active, .ready-btn:active,
+  .release-btn:active, .ghost-btn:active, .mode-link:active,
+  .footer-link:active, .legal-back-button:active,
+  .sound-seg:active { transform: none; }
+  .skip-btn:active { transform: translateX(-50%); }
+  #worryInput:focus, body.has-text #worryInput,
+  body.has-text .release-btn, .brand-mark, .legal-block { animation: none; }
+  body, body.legal-static { transition: none; }
+}
+
+/* ---- v16 Trial 3 award-UI liquid glass (2026-12-29) ----
+   Patterns only (Apple Liquid Glass specular edge, Igloo/
+   Buttermax/Lusion continuity, Codrops liquid sheen idea);
+   no external code/assets copied. Cheap paint: inset shadows
+   + one pseudo sheen on small surfaces. No backdrop-filter.
+   Revert: delete this block. */
+.choice-btn, .finale-btn, .ready-btn, .skip-btn, .legal-back-button {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22),
+    inset 0 -1px 0 rgba(255,255,255,0.05),
+    0 18px 44px rgba(0,0,0,0.45);
+}
+.choice-btn { position: relative; overflow: hidden; }
+.choice-btn::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%,
+    rgba(255,243,214,0.14) 48%, rgba(232,184,119,0.10) 54%,
+    transparent 72%);
+  transform: translateX(-120%); opacity: 0;
+}
+.choice-btn:active::after, body.choice-leaving .choice-selected::after {
+  opacity: 1; transform: translateX(120%);
+  transition: transform 0.65s var(--ease-flow), opacity 0.2s ease;
+}
+.choice-btn:active, .finale-btn:active, .ready-btn:active {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.30),
+    inset 0 -1px 0 rgba(255,255,255,0.04),
+    0 0 28px rgba(232,184,119,0.18);
+}
+.sound-segments {
+  background: rgba(255,255,255,0.05);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.16),
+    inset 0 -1px 0 rgba(255,255,255,0.04),
+    0 8px 22px rgba(0,0,0,0.35);
+}
+.sound-glider {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55),
+    inset 0 -1px 0 rgba(0,0,0,0.12), 0 4px 14px rgba(0,0,0,0.35);
+}
+#worryInput {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.14),
+    inset 0 -1px 0 rgba(255,255,255,0.03);
+}
+.release-btn {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.65),
+    inset 0 -1px 0 rgba(0,0,0,0.14), 0 12px 30px rgba(0,0,0,0.4);
+}
+.legal-block {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);
+}
+@media (prefers-contrast: more) {
+  .choice-btn, .finale-btn, .ready-btn, .skip-btn,
+  .sound-segments, #worryInput { border-color: rgba(255,255,255,0.75); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .choice-btn, .finale-btn, .ready-btn, .skip-btn { background: #111; }
+  .sound-segments { background: #1a1a1a; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .choice-btn::after { display: none; }
+}
+
+/* ---- v17 final candidate: elegance audit (2026-12-29) ----
+   Owner: every change elegant, not cheap. This block only
+   quiets v15/v16: less overshoot/squash/glow/sheen, finer
+   specular edge, no blob brand morph. Final until iPhone
+   test. Revert: delete this block + v17 JS value edits. */
+:root { --ease-liquid: cubic-bezier(0.32, 1.04, 0.36, 1); }
+.choice-btn:active, .finale-btn:active, .ready-btn:active {
+  transform: scale(0.99, 0.985); border-radius: 30px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.16),
+    inset 0 -1px 0 rgba(255,255,255,0.03),
+    0 0 18px rgba(232,184,119,0.08);
+}
+.release-btn:active, .legal-back-button:active { transform: scale(0.992, 0.986); }
+.ghost-btn:active, .skip-btn:active { transform: scale(0.985, 0.975); }
+.skip-btn:active { transform: translateX(-50%) scale(0.985, 0.975); }
+.mode-link:active, .footer-link:active { transform: scale(0.99); opacity: 0.85; }
+.choice-btn:active { box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 0 18px rgba(232,184,119,0.08); }
+body.choice-leaving .choice-btn.choice-selected { box-shadow: 0 0 22px rgba(232,184,119,0.10); }
+.sound-glider { transition: transform 300ms var(--ease-liquid), background-color 220ms ease;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), inset 0 -1px 0 rgba(0,0,0,0.08), 0 3px 10px rgba(0,0,0,0.28); }
+.sound-seg:active { transform: scale(0.98); }
+@keyframes liquidGlow {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(232,184,119,0.06), 0 0 12px rgba(232,184,119,0.05); }
+  50% { box-shadow: 0 0 0 3px rgba(232,184,119,0.09), 0 0 20px rgba(232,184,119,0.09); }
+}
+#worryInput:focus, body.has-text #worryInput, body.has-text .release-btn { animation-duration: 4.8s; }
+.brand-mark { animation: none; }
+.choice-btn, .finale-btn, .ready-btn, .skip-btn, .legal-back-button {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12),
+    inset 0 -1px 0 rgba(255,255,255,0.03), 0 14px 36px rgba(0,0,0,0.38);
+}
+.choice-btn::after { display: none; } /* sheen sweep removed: cheap */
+.sound-segments { background: rgba(255,255,255,0.035);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), inset 0 -1px 0 rgba(255,255,255,0.03), 0 6px 18px rgba(0,0,0,0.30); }
+#worryInput { box-shadow: inset 0 1px 0 rgba(255,255,255,0.09), inset 0 -1px 0 rgba(255,255,255,0.02); }
+.release-btn { box-shadow: inset 0 1px 0 rgba(255,255,255,0.38), inset 0 -1px 0 rgba(0,0,0,0.10), 0 10px 24px rgba(0,0,0,0.34); }
+.legal-block { box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }
+/* Best elegant add: fine gold focus ring, quiet selection. */
+:focus-visible { outline: 1px solid rgba(232,184,119,0.75); outline-offset: 3px; }
+::selection { background: rgba(232,184,119,0.28); color: #fff; }
+@media (prefers-reduced-motion: reduce) {
+  .choice-btn:active, .finale-btn:active, .ready-btn:active,
+  .release-btn:active, .ghost-btn:active, .mode-link:active,
+  .footer-link:active, .legal-back-button:active, .sound-seg:active { transform: none; }
+  .skip-btn:active { transform: translateX(-50%); }
+}
+
+/* ---- v18 trial (2026-12-29 real iPhone 13 Pro Max test) ----
+   Owner: opened immediately, typing/transitions/sound/haptics
+   good. Fix exactly: (1) typing bar hidden behind keyboard,
+   (2) finale Void logo too small/far, (3) disclaimer bottom
+   overlap, (4) success morph (UI Ref 001, sample approved).
+   Core design/palette/words/ritual/privacy untouched. */
+
+/* 1 Typing bar pinned directly above the keyboard. Fixed
+   positioning uses the real keyboard height (--kb-height from
+   plugin events + visualViewport in native.js); resize:none +
+   scroll disabled stay, so header/Sound never slide up. */
+html.native-ios.keyboard-open #worryForm {
+  position: fixed; z-index: 65;
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--kb-height, 336px) + 10px);
+  flex-direction: row; gap: 10px; margin: 0;
+  animation: kbBarInV18 0.38s var(--ease-out) both;
+}
+@keyframes kbBarInV18 {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+html.native-ios.keyboard-open #worryInput { flex: 1 1 auto; min-width: 0; }
+html.native-ios.keyboard-open .release-btn { width: auto; flex: none; padding: 13px 22px; }
+html.native-ios.keyboard-open .hint,
+html.native-ios.keyboard-open .mode-row { display: none; }
+html.native-ios.keyboard-open .stage-area { min-height: 72px; }
+html.native-ios.keyboard-open .eyebrow { display: none; }
+html.native-ios.keyboard-open h1 { font-size: 1.35rem; }
+
+/* 2+4 Finale presence + success morph: the orbit ring settles
+   flat in the same center spot, becomes the success circle,
+   fine gold check draws inside, finale line lands below.
+   Bigger/closer: min(64vw,270px) centered, not small/far. */
+.reveal-finale { gap: 20px; }
+.success-morph {
+  order: 0; flex: none; position: relative;
+  width: min(64vw, 270px); aspect-ratio: 1;
+  display: grid; place-items: center;
+}
+.morph-disc {
+  position: absolute; inset: 17%; border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, #171106, #000 68%);
+  border: 1.5px solid rgba(243,214,138,0.85);
+  box-shadow: 0 0 42px rgba(232,184,119,0.28),
+    inset 0 0 0 1px rgba(255,243,214,0.14);
+}
+.morph-orbit {
+  position: absolute; inset: 4%; border-radius: 50%;
+  border: 1.5px solid rgba(232,184,119,0.9);
+  transform: rotateX(64deg);
+}
+.morph-dot {
+  position: absolute; top: -4px; left: 50%;
+  width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%;
+  background: #f3d68a; box-shadow: 0 0 12px rgba(232,184,119,0.9);
+}
+.morph-check { position: relative; width: 38%; height: 38%; overflow: visible; }
+.morph-check path {
+  fill: none; stroke: #f3d68a; stroke-width: 5;
+  stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 90; stroke-dashoffset: 90;
+}
+.reveal-finale.playing .morph-orbit {
+  animation: morphSettleV18 1.9s var(--ease-out) both;
+}
+.reveal-finale.playing .morph-disc {
+  animation: morphDiscV18 1.9s var(--ease-out) both;
+}
+.reveal-finale.playing .morph-check path {
+  animation: morphCheckV18 0.7s var(--ease-out) 1.15s both;
+}
+.reveal-finale.playing .reveal-finale-line,
+.reveal-finale.playing .star-writing { animation-delay: 0.45s; }
+@keyframes morphSettleV18 {
+  0% { transform: rotateX(64deg) rotateZ(-24deg) scale(1.04); opacity: 0.75; }
+  55% { transform: rotateX(28deg) rotateZ(8deg) scale(0.94); opacity: 1; }
+  100% { transform: rotateX(0deg) rotateZ(0deg) scale(0.82); opacity: 0.96; }
+}
+@keyframes morphDiscV18 {
+  0% { transform: scale(1.06); opacity: 0.85; }
+  100% { transform: scale(0.92); opacity: 1; }
+}
+@keyframes morphCheckV18 {
+  from { stroke-dashoffset: 90; }
+  to { stroke-dashoffset: 0; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .success-morph { width: min(34vh, 180px); }
+  .reveal-finale { gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.native-ios.keyboard-open #worryForm { animation: none; }
+  .reveal-finale.playing .morph-orbit,
+  .reveal-finale.playing .morph-disc,
+  .reveal-finale.playing .morph-check path { animation: none; }
+  .morph-orbit { transform: rotateX(0deg) scale(0.82); }
+  .morph-check path { stroke-dashoffset: 0; }
+}
+
+/* 3 Disclaimer fit: type scales with viewport height so the
+   grid can never overflow into contact/Built-by (13 Pro Max
+   overlap). One static page, no scroll, matter unchanged. */
+.legal-static-shell { overflow: hidden; }
+.legal-static-grid { align-content: center; min-height: 0; }
+.legal-block { min-height: 0; }
+@media (orientation: portrait) {
+  .legal-block p, .legal-store-list {
+    font-size: clamp(0.76rem, 1.62dvh, 0.9rem);
+    line-height: 1.32;
+  }
+  .legal-block { padding: clamp(7px, 1.3dvh, 13px) 14px; }
+  .legal-static-grid { gap: clamp(6px, 1.1dvh, 11px); }
+  .legal-contact { flex: none; position: relative; z-index: 1; }
+}
+.version-marker { opacity: 0.55; letter-spacing: 0.08em; }
+
+/* v18 item 5: no double-tap zoom anywhere (real-iPhone
+   disclaimer report). manipulation = taps/buttons/typing
+   normal, double-tap zoom + tap delay off. Disclaimer is
+   one static page, so no pan needed there. iOS Settings
+   text-size/Dynamic Type is a system setting, untouched. */
+html, body, .legal-static-shell, .legal-block,
+.legal-contact, .legal-back-button {
+  touch-action: manipulation;
+}
+
+/* ---- v19 (2026-12-29 v18 iPhone test) ----
+   Elegant only. Fixes: keyboard hole realign, ONE slow
+   opening, finale hole fully gone, Done/Again melt,
+   soft gold border. Passes/design/words/privacy kept. */
+
+/* 1 Keyboard: form stays pinned above keyboard (v18), but
+   stage no longer stretches to screen bottom (that dragged
+   hole center down behind bar + squashed headline). Stage
+   keeps a bounded height above the bar and glides there;
+   ResizeObserver refreshes hole geometry through the move,
+   so hole stays fully visible in the same upper space. */
+html.native-ios .stage-area {
+  transition: height 0.42s var(--ease-inout),
+    min-height 0.42s var(--ease-inout);
+}
+html.native-ios.keyboard-open .card { justify-content: flex-start; }
+html.native-ios.keyboard-open .stage-area {
+  flex: none;
+  height: clamp(196px, calc(100dvh - var(--kb-height, 336px) - 248px), 340px);
+  min-height: clamp(196px, calc(100dvh - var(--kb-height, 336px) - 248px), 340px);
+}
+html.native-ios.keyboard-open h1 {
+  font-size: clamp(1.45rem, 5vw, 1.8rem);
+  line-height: 1.18; transform: none;
+}
+
+/* 2 Opening: native splash is plain black, identical to
+   overlay background — seamless handoff, ONE logo only.
+   Dark -> logo fades/expands slowly -> name -> home melt.
+   ~4.2s after first paint (4-5s tap-to-home), tap skips
+   with a fade, CSS runs unpaused so a JS stall still ends
+   visible/hidden, inline+native timers are fail-safes. */
+html.native-ios.opening #openingOverlay,
+html.native-ios.opening .opening-mark,
+html.native-ios.opening .opening-name,
+html.native-ios.opening body.choosing .eyebrow,
+html.native-ios.opening body.choosing h1,
+html.native-ios.opening body.choosing .choice-btn {
+  animation-play-state: running;
+}
+html.native-ios.opening #openingOverlay {
+  background: #000;
+  animation: openingOutV13 0.8s var(--ease-inout) 3.4s both;
+  transition: opacity 0.26s ease-out;
+}
+html.native-ios.opening-skip #openingOverlay { opacity: 0; }
+.opening-mark {
+  width: min(68vw, 320px);
+  animation: openingOneV19 4.2s var(--ease-inout) both;
+}
+@keyframes openingOneV19 {
+  0% { opacity: 0; transform: scale(0.9); }
+  28% { opacity: 1; transform: scale(0.98); }
+  78% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1.07); }
+}
+.opening-name { animation: openingNameV19 4.2s var(--ease-inout) both; }
+@keyframes openingNameV19 {
+  0%, 24% { opacity: 0; transform: translateY(8px); }
+  48%, 100% { opacity: 1; transform: translateY(0); }
+}
+html.native-ios.opening body.choosing .eyebrow { animation-delay: 3.38s; }
+html.native-ios.opening body.choosing h1 { animation-delay: 3.46s; }
+html.native-ios.opening body.choosing #chooseRelease { animation-delay: 3.56s; }
+html.native-ios.opening body.choosing #chooseManifest { animation-delay: 3.66s; }
+
+/* 3 Finale: canvas hole/stars fade fully out under the
+   morph; opaque finale layer guarantees no arc peeking.
+   Only morph circle/check/line/buttons remain. */
+#voidCanvas { transition: opacity 0.85s var(--ease-inout); }
+body.reveal-finale #voidCanvas { opacity: 0; }
+.reveal-finale::before { opacity: 1; }
+.reveal-finale.playing::before { animation: finaleDarkV19 1.1s ease both; }
+@keyframes finaleDarkV19 { from { opacity: 0.55; } to { opacity: 1; } }
+
+/* 4 Done/Again/other: longer melt, actions fade with the
+   finale (JS no longer hides them instantly), canvas and
+   home fade back underneath — no flicker/jump frame. */
+.reveal-finale {
+  transition: opacity 0.66s var(--ease-inout),
+    transform 0.66s var(--ease-inout);
+}
+.reveal-finale.finale-leaving {
+  opacity: 0; transform: translateY(6px) scale(0.995);
+  pointer-events: none;
+}
+
+/* 5 Border: keep center->corners continuity, thin soft
+   gold/cream instead of hard white line + white glow. */
+#choiceFrame {
+  border: 1px solid rgba(243,217,164,0.72);
+  box-shadow: 0 0 22px rgba(232,184,119,0.14),
+    inset 0 0 18px rgba(243,217,164,0.04);
+}
+body.choice-leaving .choice-btn.choice-selected { border-color: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.native-ios.opening #openingOverlay {
+    animation: openingOutV13 0.2s ease 0.3s both;
+  }
+  .opening-mark, .opening-name { animation: none; opacity: 1; }
+  html.native-ios.opening body.choosing .eyebrow,
+  html.native-ios.opening body.choosing h1,
+  html.native-ios.opening body.choosing .choice-btn {
+    animation-delay: 0.05s;
+  }
+  html.native-ios .stage-area, #voidCanvas, .reveal-finale {
+    transition: none;
+  }
+}
+
+/* ---- v20 latency trial ---- */
+/* Home presence: eyebrow readable, hole drawn sharp in JS. */
+body.choosing .eyebrow { color: rgba(243,217,164,0.92); opacity: 1; }
+.eyebrow { color: rgba(243,217,164,0.82); }
+/* Opening alive, not picture: liquid disc ring flows/shimmers
+   around expanding mark, same one logo, timing unchanged. */
+#openingOverlay { overflow: hidden; }
+.opening-disc,.opening-shimmer{position:absolute;left:50%;top:46%;pointer-events:none;border-radius:50%;}
+.opening-disc{width:min(88vw,430px);aspect-ratio:2.7;transform:translate(-50%,-50%) rotate(-4deg);border:1px solid rgba(243,217,164,.55);box-shadow:0 0 34px rgba(232,184,119,.22),inset 0 0 24px rgba(232,184,119,.12);animation:openingDiscV20 4.2s var(--ease-inout) both;}
+.opening-shimmer{width:min(72vw,350px);aspect-ratio:1;transform:translate(-50%,-50%);background:conic-gradient(from 20deg,transparent 0 68%,rgba(255,243,214,.20) 78%,transparent 88%);filter:blur(6px);animation:openingShimmerV20 4.2s linear both;}
+@keyframes openingDiscV20{0%{opacity:0;transform:translate(-50%,-50%) rotate(-7deg) scale(.72,.55)}30%{opacity:.9}78%{opacity:1;transform:translate(-50%,-50%) rotate(-3deg) scale(1.04,.92)}100%{opacity:.85;transform:translate(-50%,-50%) rotate(-2deg) scale(1.1,.96)}}
+@keyframes openingShimmerV20{0%{opacity:0;transform:translate(-50%,-50%) rotate(0deg) scale(.82)}25%{opacity:.8}100%{opacity:.55;transform:translate(-50%,-50%) rotate(150deg) scale(1.08)}}
+.opening-mark{filter:brightness(1.12) saturate(1.08);animation:openingOneV19 4.2s var(--ease-inout) both,openingGlowV20 2.1s ease-in-out infinite alternate;}
+@keyframes openingGlowV20{from{filter:brightness(1.04) saturate(1.02)}to{filter:brightness(1.2) saturate(1.12)}}
+/* Privacy real-device fit: rows size to content, never compress
+   into next block; smaller type/padding, one page no scroll. */
+.legal-static-grid{grid-auto-rows:max-content;align-content:center;overflow:hidden;}
+.legal-block{overflow:visible;}
+@media (orientation:portrait){
+ .legal-static-shell{padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));}
+ .legal-static-head h1{font-size:clamp(1.35rem,5.6vw,1.7rem);}
+ .legal-eyebrow{margin-top:5px}.legal-date{margin-top:2px}
+ .legal-static-grid{gap:7px;padding:7px 0 6px;}
+ .legal-block{padding:8px 13px;border-radius:15px;}
+ .legal-block h2{font-size:.74rem;margin-bottom:3px;}
+ .legal-block p,.legal-store-list{font-size:clamp(.76rem,1.48dvh,.84rem);line-height:1.3;}
+ .legal-store-list{margin-bottom:3px}.legal-store-list li+li{margin-top:1px}
+ .legal-contact{margin-bottom:7px;font-size:.76rem}
+ .legal-back-button{min-height:46px;padding:9px 24px}
+}
+@media (prefers-reduced-motion:reduce){.opening-disc,.opening-shimmer{animation:none}.opening-mark{animation:none}}
+
+/* ---- v21 consolidated grandeur ---- */
+.guidance-line{position:fixed;left:50%;top:calc(118px + env(safe-area-inset-top,0px));transform:translate(-50%,8px);z-index:25;margin:0;padding:9px 16px;border-radius:999px;background:rgba(10,10,10,.58);border:1px solid rgba(243,217,164,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 34px rgba(0,0,0,.42);color:#fff3d6;font-size:.92rem;letter-spacing:.02em;white-space:nowrap;opacity:0;pointer-events:auto;transition:opacity .7s var(--ease-out),transform .7s var(--ease-out)}
+.guidance-line[hidden]{display:none}
+.guidance-line.guidance-show{opacity:1;transform:translate(-50%,0)}
+.guidance-line.guidance-hide{opacity:0;transform:translate(-50%,-6px)}
+body:not(.choosing) .guidance-line{display:none}
+.signature-star{position:fixed;z-index:34;width:18px;height:18px;margin:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fff 0 18%,#fff3d6 34%,rgba(232,184,119,.55) 58%,transparent 72%);box-shadow:0 0 26px rgba(255,226,170,.9),0 0 54px rgba(232,184,119,.45);transform:translate(-50%,-50%)}
+.signature-star::before,.signature-star::after{content:"";position:absolute;left:50%;top:50%;background:linear-gradient(90deg,transparent,rgba(255,243,214,.9),transparent);transform:translate(-50%,-50%)}
+.signature-star::before{width:44px;height:1.5px}
+.signature-star::after{width:1.5px;height:44px;background:linear-gradient(180deg,transparent,rgba(255,243,214,.9),transparent)}
+.signature-star.signature-release{background:radial-gradient(circle,#fff 0 18%,#eef3f8 34%,rgba(190,205,220,.5) 58%,transparent 72%);box-shadow:0 0 24px rgba(220,232,245,.8),0 0 48px rgba(170,190,210,.35)}
+.signature-star[hidden],.signature-bloom[hidden],.milestone-line[hidden]{display:none}
+.signature-bloom{position:fixed;z-index:33;width:130px;height:130px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,243,214,.55),rgba(232,184,119,.22) 42%,transparent 70%);transform:translate(-50%,-50%) scale(.25);opacity:0}
+.milestone-line{position:absolute;left:50%;bottom:calc(112px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);margin:0;color:#f3d9a4;font-family:Georgia,serif;font-style:italic;font-size:1.05rem;letter-spacing:.04em;text-shadow:0 0 22px rgba(232,184,119,.55);opacity:0;transition:opacity .8s var(--ease-out)}
+.milestone-line.milestone-show{opacity:1}
+.reveal-finale.signature-leaving .success-morph{transition:opacity .55s var(--ease-inout),transform .55s var(--ease-inout);opacity:.18;transform:scale(.86)}
+/* Glass specular polish + toggle re-light (controls only). */
+.choice-btn,.finale-btn,.ready-btn,.skip-btn,#worryInput,.sound-segments{border-color:rgba(243,217,164,.30);box-shadow:inset 0 1px 0 rgba(255,243,214,.18),inset 0 -1px 0 rgba(0,0,0,.16),0 14px 36px rgba(0,0,0,.40)}
+body.sound-on .choice-btn,body.sound-on .finale-btn,body.sound-on .ready-btn{border-color:rgba(243,217,164,.42)}
+.sound-glider{transition:transform 340ms cubic-bezier(.32,1.08,.36,1),background-color 220ms ease}
+@media (max-width:380px){.guidance-line{font-size:.84rem;padding:8px 12px;top:calc(108px + env(safe-area-inset-top,0px))}}
+@media (orientation:landscape) and (max-height:560px){.guidance-line{top:calc(76px + env(safe-area-inset-top,0px))}.milestone-line{bottom:calc(86px + env(safe-area-inset-bottom,0px))}}
+@media (prefers-reduced-motion:reduce){.guidance-line,.milestone-line,.reveal-finale.signature-leaving .success-morph{transition:none}.signature-star::before,.signature-star::after{display:none}}
+@media (prefers-reduced-transparency:reduce){.guidance-line{background:#111}.signature-bloom{display:none}}
+
+/* ---- v22 final changes (lungs reverted to v21 in v23) ---- */
+/* Sound: whole pill is the tap target, anywhere toggles. */
+.sound-toggle{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.sound-toggle .sound-seg{pointer-events:none}
+
+/* ---- v24: lungs stay in front (before look preserved) ---- */
+/* Owner: lungs seemed to go behind the screen a little.
+   Minimal fix only: raise the breathing layer above the
+   canvas snapshot/disc band; no opaque bodies, no redesign
+   (v22 lung look was rejected, v23 before-look kept). Peak
+   scale also gentled in app.js (0.22 -> 0.18). */
+.breath-wrap{z-index:12}
+.breath-lungs{position:relative;z-index:2}
+
+/* ---- v25 final: Venniverse + suggestion popup (Privacy only) ---- */
+.legal-builtby{flex:none;margin:0 0 9px;text-align:center;color:var(--muted);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase}
+.suggestion-open{background:none;border:0;padding:8px 10px;color:var(--muted);font:inherit;font-size:.84rem;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.suggestion-open span{color:#f3d9a4;text-decoration:underline;text-underline-offset:3px}
+.suggestion-open:active{transform:scale(.97)}
+.suggestion-open:focus-visible{outline:2px solid #e8b877;outline-offset:3px;border-radius:999px}
+.suggestion-overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.72);opacity:0;transition:opacity .24s ease}
+.suggestion-overlay[hidden]{display:none}
+.suggestion-overlay.suggestion-show{opacity:1}
+.suggestion-card{width:min(92vw,380px);max-height:calc(100dvh - 40px);overflow:auto;background:linear-gradient(180deg,#14110c,#0a0a0a);border:1px solid rgba(232,184,119,.45);border-radius:24px;padding:22px 20px 18px;box-shadow:0 24px 70px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,243,214,.14);transform:translateY(14px) scale(.97);transition:transform .28s cubic-bezier(.22,1,.36,1)}
+.suggestion-overlay.suggestion-show .suggestion-card{transform:none}
+.suggestion-eyebrow{margin:0 0 4px;color:#e8b877;font-size:.68rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;text-align:center}
+.suggestion-card h2{margin:0 0 6px;color:#fff;font-size:1.12rem;text-align:center}
+.suggestion-note{margin:0 0 14px;color:#a3a3a3;font-size:.82rem;line-height:1.4;text-align:center}
+.suggestion-card textarea{width:100%;box-sizing:border-box;resize:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.18);border-radius:16px;color:#fff;font:inherit;font-size:1rem;line-height:1.4;padding:12px 14px;outline:none}
+.suggestion-card textarea:focus{border-color:rgba(232,184,119,.8);box-shadow:0 0 0 3px rgba(232,184,119,.18)}
+.suggestion-status{min-height:1.2em;margin:8px 0 2px;color:#f3d9a4;font-size:.8rem;text-align:center}
+.suggestion-actions{display:flex;gap:10px;margin-top:8px}
+.suggestion-btn{flex:1;min-height:48px;border-radius:999px;font:inherit;font-weight:650;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .16s ease,background-color .16s ease}
+.suggestion-btn:active{transform:scale(.97)}
+.suggestion-cancel{background:transparent;border:1px solid rgba(255,255,255,.28);color:#dedede}
+.suggestion-submit{background:rgba(232,184,119,.9);border:1px solid rgba(232,184,119,.9);color:#1a1206}
+.suggestion-submit:disabled{opacity:.55}
+.suggestion-done{text-align:center;padding:18px 0 10px}
+.suggestion-check{display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;border:1px solid rgba(232,184,119,.7);background:rgba(232,184,119,.14);color:#f3d9a4;font-size:1.5rem}
+.suggestion-done p{color:#fff;margin:14px 0 4px}
+@media (prefers-reduced-motion:reduce){.suggestion-overlay,.suggestion-card{transition:none}}
+
+/* ---- v25 Suggestion Box: My Suggestions + two paths ---- */
+.suggestion-links{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin:0 0 4px}
+.suggestion-soon{margin:0 0 12px;padding:10px 12px;border:1px solid rgba(232,184,119,.45);border-radius:14px;background:rgba(232,184,119,.10);color:#f3d9a4;font-size:.82rem;line-height:1.45;text-align:center}
+.suggestion-id{color:#f3d9a4;font-weight:700;letter-spacing:.04em;margin:8px 0 6px}
+.suggestion-note a{color:#f3d9a4;text-underline-offset:3px}
+.suggestion-list{display:flex;flex-direction:column;gap:8px;margin:0 0 12px;max-height:38dvh;overflow:auto}
+.suggestion-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 12px;border:1px solid rgba(255,255,255,.14);border-radius:16px;background:rgba(255,255,255,.04)}
+.suggestion-row>div{flex:1 1 100%;display:flex;flex-direction:column;gap:2px}
+.suggestion-row strong{color:#fff;letter-spacing:.04em}
+.suggestion-row span{color:#a3a3a3;font-size:.8rem}
+.suggestion-mini{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid rgba(232,184,119,.55);background:rgba(232,184,119,.12);color:#f3d9a4;font:inherit;font-size:.82rem;font-weight:650;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.suggestion-mini:active{transform:scale(.97)}
+.suggestion-del{border-color:rgba(255,255,255,.22);background:transparent;color:#c9c9c9}
+.suggestion-thread{white-space:pre-wrap;margin:0 0 12px;padding:12px 14px;border:1px solid rgba(255,255,255,.14);border-radius:16px;background:rgba(255,255,255,.04);color:#eee;font-size:.9rem;line-height:1.5;max-height:30dvh;overflow:auto}
+.suggestion-thread:empty{display:none}
+.suggestion-card textarea[disabled]{opacity:.6}
+@media (prefers-reduced-motion:reduce){.suggestion-mini{transition:none}}

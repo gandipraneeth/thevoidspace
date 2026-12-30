@@ -1,0 +1,80 @@
+/* Void reveal lines plugin — finale/breathing line styles only.
+   Nothing else in the app is styled here. Void palette only:
+   black / white / grey / cream / Gargantua gold. */
+.vl-word { display: inline-block; white-space: nowrap; }
+.vl-ch { display: inline-block; will-change: transform, opacity; }
+
+/* Long lines (e.g. "Quiet returns now") must fit 360px phones
+   inside the existing finale grow (scale to 1.22). */
+.reveal-finale-line.vl-long { font-size: clamp(1.3rem, 6vw, 2.5rem); }
+.breath-reveal.vl-long { font-size: clamp(1.15rem, 4.4vw, 1.6rem); }
+
+/* M1 Starlight — gold-gradient key word, white rest, semibold */
+.vl-M1 { font-weight: 600; }
+.vl-M1 .vl-word:first-child .vl-ch,
+.vl-M1 .reveal-word:first-child {
+  background: linear-gradient(180deg, #fff3d6, #e8b96a);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+/* M4 Orbit — serif italic cream, gold arc underline */
+.vl-M4 {
+  font-family: Georgia, 'Times New Roman', serif; font-style: italic;
+  font-weight: 400; color: #fff6df; letter-spacing: 0.02em;
+}
+.reveal-finale-line.vl-M4 {
+  border-bottom: 2px solid rgba(232,185,106,0.85);
+  padding-bottom: 10px; border-radius: 50%;
+}
+/* M5 Dawn — bold cream-to-gold gradient whole line */
+.vl-M5 { font-weight: 650; }
+.vl-M5 .vl-ch, .vl-M5 .reveal-word {
+  background: linear-gradient(180deg, #fffdf4, #f3d9a4 70%, #e0a44a);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+/* R1 Gravity pull — grey ladder, gold last word */
+.vl-R1 { font-weight: 600; }
+.vl-R1 .vl-word:nth-child(1), .vl-R1 .reveal-word:nth-child(1) { color: #a8a8a8; }
+.vl-R1 .vl-word:nth-child(2), .vl-R1 .reveal-word:nth-child(2) { color: #d8d8d8; }
+.vl-R1 .vl-word:nth-child(3) .vl-ch, .vl-R1 .reveal-word:nth-child(3) {
+  background: linear-gradient(180deg, #fff3d6, #e8b96a);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+/* R2 Orbit eat — wide uppercase cream-gold */
+.vl-R2 {
+  text-transform: uppercase; letter-spacing: 0.2em; font-weight: 400;
+  color: #f0d9a8;
+}
+.reveal-finale-line.vl-R2 { font-size: clamp(1.15rem, 5.4vw, 2.1rem); }
+.breath-reveal.vl-R2 { font-size: clamp(1rem, 4.2vw, 1.45rem); }
+/* R4 Crush + blast — bold cream-gold gradient */
+.vl-R4 { font-weight: 700; letter-spacing: 0.01em; }
+.vl-R4 .vl-ch, .vl-R4 .reveal-word {
+  background: linear-gradient(180deg, #fffdf4, #f3d9a4 72%, #d99a3e);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* Temporary finale-only void ring / flash / spark (removed after).
+   Sits under the line, inside the existing finale overlay. */
+.vl-ring, .vl-flash, .vl-spark {
+  position: fixed; left: 50%; top: 64%; pointer-events: none; z-index: 29;
+}
+.vl-ring {
+  width: min(78vw, 340px); height: 84px; border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(-7deg);
+  border: 1.5px solid rgba(243,217,164,0.55);
+  border-top-color: rgba(255,246,223,0.95);
+  box-shadow: 0 0 24px rgba(243,217,164,0.3), inset 0 0 34px #000;
+  opacity: 0;
+}
+.vl-flash {
+  width: 16px; height: 16px; border-radius: 50%; opacity: 0;
+  transform: translate(-50%, -50%) scale(0);
+  background: radial-gradient(circle, #fffdf4 0%, rgba(255,226,170,0.85) 45%, transparent 72%);
+}
+.vl-spark {
+  width: 8px; height: 8px; border-radius: 50%; opacity: 0; top: auto; left: auto;
+  background: #fff3d6; box-shadow: 0 0 16px 5px rgba(255,226,170,0.75);
+}
+@media (prefers-reduced-motion: reduce) {
+  .vl-ring, .vl-flash, .vl-spark { display: none; }
+}

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="description" content="Privacy policy for The Void Space — what is stored on your device, and what is never collected." />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Void Space" />
+  <title>Privacy &amp; Disclaimer — The Void Space</title>
+  <link rel="icon" type="image/png" sizes="192x192" href=".../assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href=".../assets/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest?v=20261230e" />
+  <script src="lock.js?v=20261230e"></script>
+  <link rel="stylesheet" href="styles.css?v=20261230e" />
+</head>
+<body class="legal-page legal-static">
+  <main class="legal-static-shell">
+    <header class="legal-static-head">
+      <p class="legal-brand"><span class="brand-mark" aria-hidden="true"></span>The Void Space</p>
+      <p class="legal-eyebrow">Privacy &amp; Disclaimer</p>
+      <h1>Your words stay with you</h1>
+      <p class="legal-date">Last updated: December 29, 2026</p>
+    </header>
+
+    <div class="legal-static-grid">
+      <section class="legal-block legal-privacy" aria-labelledby="legalPrivacyTitle">
+        <h2 id="legalPrivacyTitle">Privacy</h2>
+        <p><strong>No account. No tracking.</strong> What you type stays on your phone — it never gets sent to us or anyone else. Your words are only used for the animation, then they're gone.</p>
+      </section>
+
+      <section class="legal-block legal-stored" aria-labelledby="legalStoredTitle">
+        <h2 id="legalStoredTitle">What the app stores — only on your device</h2>
+        <ol class="legal-store-list">
+          <li>Simple counters and your journey stars: total worries released, total wishes sent, and where your stars sit in the sky. Never the words you typed.</li>
+          <li>Your sound choice (on or off), and whether the first guidance line has been shown.</li>
+          <li>The last closing line you saw, so you don't keep seeing the same line again and again — and, only if you send a suggestion below, its suggestion number and passcode, so you can check the reply.</li>
+        </ol>
+        <p><strong>That's it.</strong> Clear the app data or uninstall the app, and all of this is removed.</p>
+      </section>
+
+      <section class="legal-block legal-none" aria-labelledby="legalNoneTitle">
+        <h2 id="legalNoneTitle">Nothing collected</h2>
+        <p>No analytics. No ads. No cookies. No creepy tracking. The ritual works offline, and your worry or wish words never leave your phone. <strong>That's the Void's promise.</strong></p>
+        <p>One exception, only if you choose it: if you tap below and press Submit, only the suggestion text you typed there is sent to Venniverse — no name, no email. Checking a reply sends only your suggestion number and passcode. Cancel or tap outside, and nothing is sent. Your worry and wish words are never sent, ever.</p>
+      </section>
+
+      <section class="legal-block legal-disclaimer" aria-labelledby="legalDisclaimerTitle">
+        <h2 id="legalDisclaimerTitle">Disclaimer</h2>
+        <p>A reflective aid — <strong>not medical or mental-health treatment, therapy, or counselling</strong>, nor a substitute for professional help.</p>
+        <p>Struggling? Reach out to a trusted person or professional. In crisis or immediate danger, contact local emergency services or a crisis helpline now.</p>
+      </section>
+    </div>
+
+    <p class="legal-contact suggestion-links"><button class="suggestion-open" id="suggestionOpen" type="button">Questions or suggestions? <span>Tap here</span></button><button class="suggestion-open" id="mySuggestionsOpen" type="button">My Suggestions <span id="mySuggestionsCount">(0)</span></button></p>
+    <p class="legal-builtby">Built by Venniverse</p>
+    <a class="legal-back-button" href="./">&larr; Back to Void Space</a>
+  </main>
+
+  <div class="suggestion-overlay" id="suggestionOverlay" hidden>
+    <div class="suggestion-card" role="dialog" aria-modal="true" aria-labelledby="suggestionTitle">
+      <div class="suggestion-view" id="suggestionForm">
+        <p class="suggestion-eyebrow">Venniverse</p>
+        <h2 id="suggestionTitle">Questions or suggestions?</h2>
+        <p class="suggestion-note">No name. No email. Only what you type here is sent, and only if you press Submit.</p>
+        <p class="suggestion-soon" id="suggestionSoon" hidden>The Suggestion Box opens soon — it is not live yet, so nothing can be sent today. Your words stay with you.</p>
+        <label class="sr-only" for="suggestionText">Your question or suggestion</label>
+        <textarea id="suggestionText" rows="4" maxlength="1000" placeholder="Type here…" autocomplete="off"></textarea>
+        <p class="suggestion-status" id="suggestionStatus" role="status"></p>
+        <div class="suggestion-actions">
+          <button class="suggestion-btn suggestion-cancel" id="suggestionCancel" type="button">Cancel</button>
+          <button class="suggestion-btn suggestion-submit" id="suggestionSubmit" type="button">Submit</button>
+        </div>
+      </div>
+      <div class="suggestion-view suggestion-done" id="suggestionDone" hidden>
+        <span class="suggestion-check" aria-hidden="true">✓</span>
+        <p>Thank you. Sent to Venniverse.</p>
+        <p class="suggestion-id" id="suggestionDoneId"></p>
+        <p class="suggestion-note">Saved in My Suggestions on this phone. To check the reply, open the Suggestion Box here, or visit <a href="https://venniverse.com/suggestions" target="_blank" rel="noopener">venniverse.com</a>.</p>
+        <div class="suggestion-actions">
+          <button class="suggestion-btn suggestion-cancel" id="suggestionDoneClose" type="button">Done</button>
+        </div>
+      </div>
+      <div class="suggestion-view" id="mySuggestionsView" hidden>
+        <p class="suggestion-eyebrow">Venniverse</p>
+        <h2>My Suggestions</h2>
+        <p class="suggestion-note" id="mySuggestionsEmpty">Nothing here yet. When you send a suggestion, its number and passcode are saved here on this phone only — no screenshot needed.</p>
+        <div class="suggestion-list" id="suggestionList"></div>
+        <p class="suggestion-note">To check a reply, visit <a href="https://venniverse.com/suggestions" target="_blank" rel="noopener">venniverse.com</a> — or open the Suggestion Box here.</p>
+        <div class="suggestion-actions">
+          <button class="suggestion-btn suggestion-cancel" id="mySuggestionsClose" type="button">Close</button>
+        </div>
+      </div>
+      <div class="suggestion-view" id="suggestionThreadView" hidden>
+        <p class="suggestion-eyebrow">Suggestion Box</p>
+        <h2 id="threadTitle">Suggestion</h2>
+        <p class="suggestion-note" id="threadMeta"></p>
+        <p class="suggestion-soon" id="threadSoon" hidden>The Suggestion Box opens soon — replies cannot be checked yet. Nothing has been sent from this screen.</p>
+        <div class="suggestion-thread" id="threadBody" aria-live="polite"></div>
+        <label class="sr-only" for="followupText">Reply again</label>
+        <textarea id="followupText" rows="3" maxlength="1000" placeholder="Reply again…" autocomplete="off"></textarea>
+        <p class="suggestion-status" id="threadStatus" role="status"></p>
+        <div class="suggestion-actions">
+          <button class="suggestion-btn suggestion-cancel" id="threadBack" type="button">Back</button>
+          <button class="suggestion-btn suggestion-submit" id="followupSubmit" type="button">Reply again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function () {
+    var Cap = window.Capacitor;
+    if (Cap && Cap.isNativePlatform && Cap.isNativePlatform()) {
+      document.documentElement.classList.add('native-ios', 'legal-native');
+    }
+    // v18: no double-tap/pinch zoom on disclaimer (standing
+    // rule, real-iPhone report). Buttons/links unaffected.
+    document.addEventListener('dblclick', function (e) { e.preventDefault(); });
+    document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+    var reduced = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelectorAll('a[href="./"]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        if (reduced) return;
+        e.preventDefault();
+        document.body.classList.add('legal-leaving');
+        setTimeout(function () { location.href = './'; }, 340);
+      });
+    });
+
+    // ---- Suggestion Box (Privacy only) ----
+    // SINGLE CONFIG: Android CTO / website team fills in
+    // `endpoint` when the backend is live (contract:
+    // CTO-CONTRACT-SUGGESTION-BOX.md). Empty endpoint =
+    // NOT LIVE: the UI says "opens soon", Submit is disabled,
+    // and no ID/passcode/success is ever faked.
+    // Server assigns IDs starting at #7007 for Void and a
+    // passcode; follow-ups are #7007-2, #7007-3, ...
+    var SUGGESTION_CONFIG = {
+      endpoint: 'https://venniverse-support.praneethgandi3.workers.dev',
+      website: 'https://venniverse.com/suggestions',
+      app: 'Void Space',
+      platform: 'android',
+      version: '1.0'
+    };
+    var LIVE = !!SUGGESTION_CONFIG.endpoint;
+    var STORE_KEY = 'voidspace.suggestions.v1';
+    var overlay = document.getElementById('suggestionOverlay');
+    var openBtn = document.getElementById('suggestionOpen');
+    var myBtn = document.getElementById('mySuggestionsOpen');
+    var countEl = document.getElementById('mySuggestionsCount');
+    var views = {
+      form: document.getElementById('suggestionForm'),
+      done: document.getElementById('suggestionDone'),
+      mine: document.getElementById('mySuggestionsView'),
+      thread: document.getElementById('suggestionThreadView')
+    };
+    var textEl = document.getElementById('suggestionText');
+    var statusEl = document.getElementById('suggestionStatus');
+    var submitBtn = document.getElementById('suggestionSubmit');
+    var threadStatus = document.getElementById('threadStatus');
+    var followupBtn = document.getElementById('followupSubmit');
+    var current = null; // selected saved suggestion
+    var lastFocus = openBtn;
+
+    function loadMine() {
+      try {
+        var raw = window.localStorage.getItem(STORE_KEY);
+        var data = raw ? JSON.parse(raw) : [];
+        return Array.isArray(data) ? data.filter(function (x) {
+          return x && typeof x.id === 'string' &&
+            typeof x.passcode === 'string';
+        }) : [];
+      } catch (e) { return []; }
+    }
+    function saveMine(list) {
+      try { window.localStorage.setItem(STORE_KEY, JSON.stringify(list)); }
+      catch (e) { /* private mode */ }
+      countEl.textContent = '(' + list.length + ')';
+    }
+    countEl.textContent = '(' + loadMine().length + ')';
+
+    function show(name) {
+      Object.keys(views).forEach(function (k) {
+        views[k].hidden = k !== name;
+      });
+    }
+    function openOverlay(view, focusEl) {
+      lastFocus = document.activeElement || openBtn;
+      show(view);
+      overlay.hidden = false;
+      requestAnimationFrame(function () {
+        overlay.classList.add('suggestion-show');
+        if (focusEl) setTimeout(function () { focusEl.focus(); },
+          reduced ? 0 : 260);
+      });
+    }
+    function closePopup() {
+      overlay.classList.remove('suggestion-show');
+      if (document.activeElement) document.activeElement.blur();
+      setTimeout(function () { overlay.hidden = true; },
+        reduced ? 0 : 240);
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+    function api(path, payload) {
+      return fetch(SUGGESTION_CONFIG.endpoint + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(function (r) {
+        if (!r.ok) throw new Error('bad status');
+        return r.json();
+      });
+    }
+    function validId(id) { return /^#\d{4,}$/.test(String(id || '')); }
+
+    // New suggestion
+    openBtn.addEventListener('click', function () {
+      statusEl.textContent = '';
+      document.getElementById('suggestionSoon').hidden = LIVE;
+      submitBtn.disabled = !LIVE;
+      submitBtn.textContent = LIVE ? 'Submit' : 'Opening soon';
+      openOverlay('form', LIVE ? textEl : null);
+    });
+    document.getElementById('suggestionCancel')
+      .addEventListener('click', closePopup);
+    document.getElementById('suggestionDoneClose')
+      .addEventListener('click', closePopup);
+    submitBtn.addEventListener('click', function () {
+      if (!LIVE) return; // never fake a send or an ID
+      var msg = textEl.value.trim();
+      if (!msg) {
+        statusEl.textContent = 'Type a few words first.';
+        textEl.focus(); return;
+      }
+      submitBtn.disabled = true;
+      statusEl.textContent = 'Sending…';
+      api('/api/tickets', { kind: 'suggestion', body: msg,
+            app: SUGGESTION_CONFIG.app,
+            platform: SUGGESTION_CONFIG.platform })
+      .then(function (res) {
+        if (!res || !validId(res.id) || !res.passcode) {
+          throw new Error('no id');
+        }
+        var list = loadMine();
+        list.unshift({ id: res.id, passcode: String(res.passcode),
+          date: new Date().toISOString(), followups: [] });
+        saveMine(list);
+        document.getElementById('suggestionDoneId').textContent =
+          'Suggestion ' + res.id + ' · Passcode ' + res.passcode;
+        textEl.value = '';
+        show('done');
+      }).catch(function () {
+        statusEl.textContent = navigator.onLine === false
+          ? 'You are offline. Nothing was sent — try again when you are back online.'
+          : 'Could not send. Nothing was sent — please try again.';
+      }).finally(function () { submitBtn.disabled = !LIVE; });
+    });
+
+    // My Suggestions (saved on this phone only)
+    function renderMine() {
+      var list = loadMine();
+      var box = document.getElementById('suggestionList');
+      document.getElementById('mySuggestionsEmpty').hidden =
+        list.length > 0;
+      box.innerHTML = '';
+      list.forEach(function (item, i) {
+        var row = document.createElement('div');
+        row.className = 'suggestion-row';
+        var info = document.createElement('div');
+        var when = item.date ? new Date(item.date)
+          .toLocaleDateString() : '';
+        info.innerHTML = '<strong></strong><span></span>';
+        info.querySelector('strong').textContent = item.id;
+        info.querySelector('span').textContent =
+          'Passcode ' + item.passcode + (when ? ' · ' + when : '') +
+          (item.followups && item.followups.length
+            ? ' · ' + item.followups.join(', ') : '');
+        var open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'suggestion-mini';
+        open.textContent = 'Open Suggestion Box';
+        open.addEventListener('click', function () {
+          openThread(item);
+        });
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'suggestion-mini suggestion-del';
+        del.textContent = 'Delete';
+        del.setAttribute('aria-label', 'Delete ' + item.id +
+          ' from this phone');
+        del.addEventListener('click', function () {
+          var next = loadMine(); next.splice(i, 1);
+          saveMine(next); renderMine();
+        });
+        row.appendChild(info); row.appendChild(open);
+        row.appendChild(del); box.appendChild(row);
+      });
+    }
+    myBtn.addEventListener('click', function () {
+      renderMine(); openOverlay('mine', null);
+    });
+    document.getElementById('mySuggestionsClose')
+      .addEventListener('click', closePopup);
+
+    // In-app Suggestion Box: check reply + follow-up.
+    // Website path stays one tap away in My Suggestions.
+    function openThread(item) {
+      current = item;
+      document.getElementById('threadTitle').textContent =
+        'Suggestion ' + item.id;
+      document.getElementById('threadMeta').textContent =
+        'Passcode ' + item.passcode +
+        ' · To check reply, visit venniverse.com — or stay here.';
+      document.getElementById('threadSoon').hidden = LIVE;
+      followupBtn.disabled = !LIVE;
+      followupBtn.textContent = LIVE ? 'Reply again' : 'Opening soon';
+      threadStatus.textContent = '';
+      var body = document.getElementById('threadBody');
+      body.textContent = LIVE ? 'Checking…' : '';
+      show('thread');
+      if (!LIVE) return;
+      api('/api/tickets/check', { id: item.id,
+            passcode: item.passcode })
+      .then(function (res) {
+        var lines = [];
+        if (res && res.status) lines.push('Status: ' + res.status);
+        (res && res.messages || []).forEach(function (m) {
+          lines.push((m.author === 'ceo' ? 'Venniverse: ' : 'You: ') + m.body);
+        });
+        body.textContent = lines.length > 1 ? lines.join('\n\n')
+          : lines.concat(['No reply yet. We read every suggestion.']).join('\n\n');
+      }).catch(function () {
+        body.textContent = navigator.onLine === false
+          ? 'You are offline. Connect and try again.'
+          : 'Could not check right now. Please try again.';
+      });
+    }
+    document.getElementById('threadBack')
+      .addEventListener('click', function () {
+        renderMine(); show('mine');
+      });
+    followupBtn.addEventListener('click', function () {
+      if (!LIVE || !current) return;
+      var el = document.getElementById('followupText');
+      var msg = el.value.trim();
+      if (!msg) {
+        threadStatus.textContent = 'Type a few words first.';
+        el.focus(); return;
+      }
+      followupBtn.disabled = true;
+      threadStatus.textContent = 'Sending…';
+      api('/api/tickets/followup', { id: current.id,
+            passcode: current.passcode, body: msg })
+      .then(function (res) {
+        if (!res || res.ok !== true) throw new Error('not sent');
+        var fid = current.id;
+        var list = loadMine();
+        list.forEach(function (x) {
+          if (x.id === current.id) {
+            x.followups = x.followups || [];
+            x.followups.push(fid);
+            current = x;
+          }
+        });
+        saveMine(list);
+        el.value = '';
+        threadStatus.textContent =
+          'Thank you. Sent on ' + fid + '.';
+      }).catch(function () {
+        threadStatus.textContent = navigator.onLine === false
+          ? 'You are offline. Nothing was sent.'
+          : 'Could not send. Nothing was sent — please try again.';
+      }).finally(function () { followupBtn.disabled = !LIVE; });
+    });
+
+    overlay.addEventListener('click', function (e) {
+      if (e.target === overlay) closePopup();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !overlay.hidden) closePopup();
+    });
+  })();
+  </script>
+</body>
+</html>
